@@ -1,0 +1,20 @@
+«Выкройка» — компоненты и лицензии
+=====================================
+
+Electron (включая Chromium и Node.js)
+  Лицензия: MIT (Electron), BSD-3-Clause и другие открытые лицензии (Chromium, Node.js)
+  Сайт: https://www.electronjs.org/
+  Исходный код: https://github.com/electron/electron
+
+Roboto (шрифт интерфейса выкройки; в PDF/SVG буквы встроены контурами)
+  Лицензия: Apache License 2.0
+  Сайт: https://fonts.google.com/specimen/Roboto
+  Файл лицензии: assets/fonts/LICENSE-Roboto-OFL.txt
+
+esbuild (только для сборки, в готовую программу не входит)
+  Лицензия: MIT
+
+resedit, @electron/asar (только для сборки)
+  Лицензия: MIT
+
+Исходный код «Выкройки» распространяется по лицензии MIT — используйте, изучайте и меняйте свободно.

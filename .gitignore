@@ -1,0 +1,13 @@
+node_modules/
+.cache/
+dist/
+dist_*/
+build/
+out/
+*.log
+.DS_Store
+release/*.dmg
+release/*.zip
+release/*.app/
+release/Vykroyka/
+*.app/

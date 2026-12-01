@@ -1,0 +1,6 @@
+{
+  "name": "vykroyka-electron",
+  "private": true,
+  "type": "commonjs",
+  "description": "Исходники оболочки Electron. Корневой package.json проекта помечен type=module, поэтому здесь явно commonjs. Готовый package.json приложения создаёт tools/build.mjs (dist/app/package.json)."
+}

@@ -1,0 +1,31 @@
+name: Проверка
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Установка зависимостей
+        run: npm ci || npm install
+      - name: Синтаксис исходников
+        run: |
+          set -e
+          n=$(find src electron tools -name '*.js' -o -name '*.mjs' 2>/dev/null | wc -l)
+          echo "проверяю файлов: $n"
+          find src electron tools -name '*.js' -o -name '*.mjs' 2>/dev/null | while read -r f; do node --check "$f" || exit 1; done
+      - name: Автотесты
+        run: |
+          if [ -f tests/run.mjs ]; then node tests/run.mjs; else echo "тестов пока нет — пропуск"; fi
+      - name: Сборка
+        run: |
+          if [ -f src/ui/index.html ]; then npm run build; else echo "интерфейс ещё не готов — сборка пропущена"; fi
