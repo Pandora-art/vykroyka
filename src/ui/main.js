@@ -11,8 +11,6 @@ import {
 } from '../measures/catalog.js';
 import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
-import { renderPhoto, garmentKind } from './photo.js';
-import { TEXTURES, textureForFabric } from './textures.js';
 import { PHOTO_SAMPLES, PHOTO_CREDITS } from './photos.js';
 import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
 import { NOTIONS, TOOLS } from '../kb/notions.js';
@@ -76,7 +74,6 @@ function load() {
     if (s.hem !== undefined) state.hem = s.hem;
     if (Number.isFinite(s.fabricWidth)) state.fabricWidth = s.fabricWidth;
     if (Number.isFinite(s.pieceLength)) state.pieceLength = s.pieceLength;
-    if (s.v3) state.v3 = { ...state.v3, ...s.v3 };
     if (s.online) state.online = { ...state.online, ...s.online };
     if (typeof s.withSA === 'boolean') state.withSA = s.withSA;
     if (Array.isArray(s.profiles)) state.profiles = s.profiles;
@@ -90,7 +87,7 @@ function save() {
       aud: state.aud, section: state.section, modelId: state.modelId, measures: state.measures, params: state.params,
       sa: state.sa, hem: state.hem, withSA: state.withSA, profiles: state.profiles,
       fabricWidth: state.fabricWidth, pieceLength: state.pieceLength,
-      v3: state.v3, online: state.online,
+      online: state.online,
     }));
   } catch {
     /* переполнение хранилища — не критично */
@@ -326,6 +323,8 @@ function renderSizeSelect() {
     sel.appendChild(o);
   }
   sel.onchange = () => {
+    // ссылка на Яндекс.Картинки обновляется сразу, даже если размер сброшен
+    if (!$('#tab-view3d')?.hidden) renderPhotoTab();
     const preset = sizePreset(state.aud, Number(sel.value));
     if (!preset) return;
     const m = audMeasures();
@@ -334,6 +333,7 @@ function renderSizeSelect() {
     renderMeasures();
     renderParams();
     rebuild();
+    if (!$('#tab-view3d')?.hidden) renderPhotoTab();
   };
 }
 
@@ -400,6 +400,7 @@ function renderMeasures() {
     renderMeasures();
     renderParams();
     rebuild();
+    if (!$('#tab-view3d')?.hidden) renderPhotoTab();
   };
 }
 
@@ -623,7 +624,7 @@ function rebuild() {
   renderPieces();
   renderHow();
   updateDownloads();
-  if (!$('#tab-view3d')?.hidden) requestAnimationFrame(render3DView);
+  if (!$('#tab-view3d')?.hidden) requestAnimationFrame(renderPhotoTab);
   if (warns.length) showStageMessage('Проверьте мерки', warns.join('. '), true);
 }
 
@@ -1080,126 +1081,53 @@ function renderOnline() {
 
 // ───────────── 3D-вид ─────────────
 
-/** Приятные приглушённые цвета для пререндеров. */
-const MUTED = ['#a98b74', '#8b9a80', '#9c8a9b', '#8492a3'];
-/** Позы: спереди, три четверти, сбоку — чтобы увидеть изделие целиком. */
-const POSES = [
-  { pose: 'front', name: 'спереди' },
-  { pose: 'threeQuarter', name: 'три четверти' },
-  { pose: 'side', name: 'сбоку' },
-];
-
-/**
- * «Фото» готовой вещи на живом человеке: несколько поз и эталонные размеры.
- * Женские модели — 54 и 64, мужские — 52, детские — 128.
- */
-/** Реальная фотография готового изделия (если есть в библиотеке). */
-/** Слово для поиска похожих карточек товара. */
-function ozonPhotoQuery(model) {
-  const cat = model.category;
-  const name = String(model.name || '').toLowerCase();
-  const words = name
-    .replace(/[()]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length > 3 && !/^(для|из|на|с|и|женская|женский|мужская|мужской|детская|детский|больших|размеров)$/.test(w));
-  const base = words.slice(0, 2).join(' ') || cat;
-  return `${base} фото`;
+/** Подпись размера для запроса: «54 размер», «рост 128», «» — если не выбран. */
+function sizeLabelForQuery() {
+  const sel = $('#size-select');
+  const val = sel && sel.value ? String(sel.value) : '';
+  if (!val) return '';
+  const kids = state.aud === 'girls' || state.aud === 'boys';
+  return kids ? `рост ${val}` : `${val} размер`;
 }
 
-function renderPhotoSample() {
-  const box = $('#v3-sample');
-  if (!box || !currentModel) return;
+/** Ссылка на Яндекс.Картинки: изделие + выбранный размер. */
+function yandexPhotoUrl(model) {
+  const name = String(model?.name || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+  const size = sizeLabelForQuery();
+  const parts = [name, size, 'фото'].filter(Boolean);
+  return `https://yandex.ru/images/search?text=${encodeURIComponent(parts.join(' '))}`;
+}
+
+/** Вкладка «Фото»: реальная фотография изделия (если есть) + ссылка на Яндекс.Картинки. */
+function renderPhotoTab() {
+  const stage = $('#photo-stage');
+  const link = $('#photo-yandex');
+  const hint = $('#photo-query-hint');
+  const note = $('#photo-note');
+  if (!stage || !currentModel) return;
+
   const sample = PHOTO_SAMPLES[currentModel.id];
-  box.hidden = false;
-  box.innerHTML = '';
-  // ссылка на реальные карточки товара — всегда
-  const linkBlock = el('div', 'v3-sample-text');
-  const q = ozonPhotoQuery(currentModel);
-  const a = el('a', 'btn btn-small btn-ghost');
-  a.href = `https://www.ozon.ru/search/?text=${encodeURIComponent(q)}`;
-  a.target = '_blank';
-  a.rel = 'noopener';
-  a.textContent = 'Смотреть похожие на Ozon';
-  linkBlock.innerHTML = '<b>Как это выглядит в жизни.</b><br>Откройте реальные карточки товаров с фото — программа найдёт похожие изделия на Ozon.';
-  linkBlock.appendChild(a);
-  if (!sample) {
-    box.append(linkBlock);
-    return;
+  stage.innerHTML = '';
+  if (sample) {
+    const img = el('img');
+    img.src = sample.dataUrl;             // встроенное фото, интернет не нужен
+    img.alt = sample.title;
+    const cap = el('div', 'photo-caption');
+    cap.innerHTML = '<b>Фото похожего изделия.</b><br>' + escapeHtml(sample.title) +
+      (PHOTO_CREDITS && PHOTO_CREDITS.length ? '<br><span style="opacity:.7">Фото из открытых источников (свободная лицензия), авторы — в «О программе».</span>' : '');
+    stage.append(img, cap);
+    note.textContent = '';
+  } else {
+    const empty = el('div', 'photo-empty');
+    empty.innerHTML = '<b>Фотографии этой модели у нас пока нет.</b><br>Откройте поиск картинок — там реальные фото таких изделий' +
+      (sizeLabelForQuery() ? ` сразу на <b>${escapeHtml(sizeLabelForQuery())}</b>` : '') + '.';
+    stage.append(empty);
+    note.textContent = 'Можно присылать свои фото — встроим в программу.';
   }
-  box.hidden = false;
-  box.innerHTML = '';
-  const img = el('img');
-  img.src = sample.dataUrl;          // встроенное фото (data URL), интернет не нужен
-  img.alt = sample.title;
-  const text = el('div', 'v3-sample-text');
-  text.innerHTML = '<b>Фото готового изделия.</b><br>' + escapeHtml(sample.title) +
-    '<br><span style="opacity:.75">Так вещь выглядит в жизни — сравнивайте с рисованным видом.</span>';
-  box.append(img, text, linkBlock);
-}
 
-function renderPreviews() {
-  const box = $('#v3-previews');
-  if (!box || !current) return;
-  const aud = modelAudiences(currentModel)[0];
-  const wanted = aud === 'men' ? [52] : aud === 'boys' || aud === 'girls' ? [128] : [54, 64];
-  const sizes = (SIZES[aud] || []).filter((r) => wanted.includes(r.size));
-  box.innerHTML = '';
-  sizes.forEach((row, idx) => {
-    const card = el('div', 'v3-preview');
-    const rowBox = el('div', 'v3-pose-row');
-    const caption = el('span', null, `${AUDIENCES[aud].short} · размер ${row.size}`);
-    card.append(rowBox, caption);
-    box.appendChild(card);
-    try {
-      const res = buildPattern(currentModel, {
-        audience: aud,
-        measures: { height: row.height, bust: row.bust, waist: row.waist, hip: row.hip },
-        params: modelParams(currentModel.id),
-        sa: state.sa,
-        hem: state.hem ?? undefined,
-      });
-      for (const pose of POSES) {
-        const cv = el('canvas');
-        cv.width = 150; cv.height = 210;
-        cv.title = pose.name;
-        rowBox.appendChild(cv);
-        renderPhoto(cv, res, {
-          color: MUTED[idx % MUTED.length],
-          texture: state.v3.texture,
-          pose: pose.pose,
-        });
-      }
-    } catch { /* размер не подошёл */ }
-  });
-}
-
-function render3DView() {
-  const canvas = $('#v3-canvas');
-  if (!canvas || !current) return;
-  const stage = canvas.parentElement;
-  const rect = stage.getBoundingClientRect();
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = Math.max(320, Math.floor(rect.width - 40));
-  const h = Math.max(300, Math.floor(rect.height - 30));
-  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${h}px`;
-  }
-  try {
-    const r = renderPhoto(canvas, current, {
-      color: state.v3.color,
-      texture: state.v3.texture,
-      pose: state.v3.pose,
-    });
-    $('#v3-kind').textContent = r && r.kind === 'torso' ? 'на человеке: верх'
-      : r && r.kind === 'skirt' ? 'на человеке: юбка'
-      : r && r.kind === 'trousers' ? 'на человеке: брюки'
-      : 'изделие отдельно';
-  } catch (e) {
-    $('#v3-kind').textContent = 'не удалось построить: ' + (e.message || e);
-  }
+  const url = yandexPhotoUrl(currentModel);
+  link.href = url;
+  hint.textContent = [String(currentModel.name), sizeLabelForQuery()].filter(Boolean).join(' · ');
 }
 
 // ───────────── скачивание ─────────────
@@ -1296,23 +1224,7 @@ function bindEvents() {
     renderSidebar();
   };
   // 3D-вид: цвет, прозрачность, поворот
-  const texSel = $('#v3-texture');
-  if (texSel) {
-    texSel.innerHTML = TEXTURES.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
-    texSel.value = state.v3.texture || 'cotton';
-    texSel.onchange = () => { state.v3.texture = texSel.value; save(); render3DView(); };
-  }
-  const colorInput = $('#v3-color');
-  if (colorInput) {
-    colorInput.oninput = () => { state.v3.color = colorInput.value; save(); render3DView(); };
-  }
 
-  // фото-вид: поза
-  const poseSel = $('#v3-pose');
-  if (poseSel) {
-    poseSel.value = state.v3.pose || 'front';
-    poseSel.onchange = () => { state.v3.pose = poseSel.value; save(); render3DView(); };
-  }
 
   $('#btn-full').onclick = doFull;
   $('#btn-a4').onclick = doA4;
@@ -1379,7 +1291,7 @@ function bindEvents() {
       for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t === tab);
       for (const id of ['view', 'view3d', 'pieces', 'how']) $(`#tab-${id}`).hidden = tab.dataset.tab !== id;
       if (tab.dataset.tab === 'view') requestAnimationFrame(applyZoom);
-      if (tab.dataset.tab === 'view3d') requestAnimationFrame(() => { renderPhotoSample(); render3DView(); renderPreviews(); });
+      if (tab.dataset.tab === 'view3d') requestAnimationFrame(renderPhotoTab);
     };
   }
   window.addEventListener('resize', () => { if (!$('#screen-build').hidden) applyZoom(); });
@@ -1390,12 +1302,9 @@ function bindEvents() {
 function main() {
   load();
   bindEvents();
-  if ($('#v3-color')) $('#v3-color').value = state.v3.color;
-  if ($('#v3-texture')) {
-    $('#v3-texture').innerHTML = TEXTURES.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
-    $('#v3-texture').value = state.v3.texture || 'cotton';
-  }
-  if ($('#v3-pose')) $('#v3-pose').value = state.v3.pose || 'front';
+
+
+
   renderSidebar();
   renderCatalog();
   if (state.nav === 'kb') { showScreen('kb'); renderSidebar(); return; }

@@ -192,28 +192,14 @@
         </div>
 
         <div class="tab-panel" id="tab-view3d" hidden>
-          <div class="view3d-tools">
-            <label class="v3-field">
-              <span>Цвет изделия</span>
-              <input type="color" id="v3-color" value="#c2552f">
-            </label>
-            <label class="v3-field">
-              <span>Ткань</span>
-              <select id="v3-texture"></select>
-            </label>
-            <label class="v3-field">
-              <span>Поза</span>
-              <select id="v3-pose">
-                <option value="front">Спереди</option>
-                <option value="threeQuarter">Три четверти</option>
-                <option value="side">Сбоку</option>
-              </select>
-            </label>
-            <span class="hint-inline" id="v3-kind"></span>
+          <div class="photo-stage" id="photo-stage"></div>
+          <div class="photo-actions">
+            <a class="btn btn-primary" id="photo-yandex" target="_blank" rel="noopener">
+              <span>Фото этой модели в Яндекс.Картинках</span>
+              <small id="photo-query-hint"></small>
+            </a>
+            <span class="hint-inline" id="photo-note"></span>
           </div>
-          <div class="v3-sample" id="v3-sample" hidden></div>
-          <div class="v3-previews" id="v3-previews"></div>
-          <div class="view3d-stage"><canvas id="v3-canvas" width="900" height="620"></canvas></div>
         </div>
 
         <div class="tab-panel" id="tab-pieces" hidden>
