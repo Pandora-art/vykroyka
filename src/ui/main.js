@@ -13,7 +13,7 @@ import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
 import { renderPhoto, garmentKind } from './photo.js';
 import { TEXTURES, textureForFabric } from './textures.js';
-import { PHOTO_SAMPLES } from './photos.js';
+import { PHOTO_SAMPLES, PHOTO_CREDITS } from './photos.js';
 import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
 import { NOTIONS, TOOLS } from '../kb/notions.js';
 
@@ -1048,11 +1048,38 @@ const POSES = [
  * Женские модели — 54 и 64, мужские — 52, детские — 128.
  */
 /** Реальная фотография готового изделия (если есть в библиотеке). */
+/** Слово для поиска похожих карточек товара. */
+function ozonPhotoQuery(model) {
+  const cat = model.category;
+  const name = String(model.name || '').toLowerCase();
+  const words = name
+    .replace(/[()]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 3 && !/^(для|из|на|с|и|женская|женский|мужская|мужской|детская|детский|больших|размеров)$/.test(w));
+  const base = words.slice(0, 2).join(' ') || cat;
+  return `${base} фото`;
+}
+
 function renderPhotoSample() {
   const box = $('#v3-sample');
   if (!box || !currentModel) return;
   const sample = PHOTO_SAMPLES[currentModel.id];
-  if (!sample) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '';
+  // ссылка на реальные карточки товара — всегда
+  const linkBlock = el('div', 'v3-sample-text');
+  const q = ozonPhotoQuery(currentModel);
+  const a = el('a', 'btn btn-small btn-ghost');
+  a.href = `https://www.ozon.ru/search/?text=${encodeURIComponent(q)}`;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = 'Смотреть похожие на Ozon';
+  linkBlock.innerHTML = '<b>Как это выглядит в жизни.</b><br>Откройте реальные карточки товаров с фото — программа найдёт похожие изделия на Ozon.';
+  linkBlock.appendChild(a);
+  if (!sample) {
+    box.append(linkBlock);
+    return;
+  }
   box.hidden = false;
   box.innerHTML = '';
   const img = el('img');
@@ -1060,8 +1087,8 @@ function renderPhotoSample() {
   img.alt = sample.title;
   const text = el('div', 'v3-sample-text');
   text.innerHTML = '<b>Фото готового изделия.</b><br>' + escapeHtml(sample.title) +
-    '<br>Так вещь выглядит в жизни — сравнивайте с рисованным видом.';
-  box.append(img, text);
+    '<br><span style="opacity:.75">Так вещь выглядит в жизни — сравнивайте с рисованным видом.</span>';
+  box.append(img, text, linkBlock);
 }
 
 function renderPreviews() {
@@ -1258,6 +1285,9 @@ function bindEvents() {
   };
   $('#kb-search').oninput = (e) => { state.kbQuery = e.target.value; renderKb(); };
 
+  const creditsHtml = (PHOTO_CREDITS && PHOTO_CREDITS.length)
+    ? `<p style="font-size:12px;opacity:.75"><b>Фотографии похожих изделий</b> взяты из открытых источников со свободными лицензиями:<br>${PHOTO_CREDITS.map(escapeHtml).join('<br>')}</p>`
+    : '';
   $('#btn-about').onclick = () => modal('О программе', `
     <p><b>Выкройка</b> — бесплатная программа для построения выкроек по вашим меркам.</p>
     <p>Работает без интернета. Мерки и профили хранятся только на вашем компьютере.</p>
