@@ -11,7 +11,7 @@ import {
 } from '../measures/catalog.js';
 import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
-import { render3D, garmentKind } from './view3d.js';
+import { renderPhoto, garmentKind } from './photo.js';
 import { TEXTURES, textureForFabric } from './textures.js';
 import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
 import { NOTIONS, TOOLS } from '../kb/notions.js';
@@ -1037,9 +1037,9 @@ function renderOnline() {
 const MUTED = ['#a98b74', '#8b9a80', '#9c8a9b', '#8492a3'];
 /** Позы: спереди, три четверти, сбоку — чтобы увидеть изделие целиком. */
 const POSES = [
-  { rotate: -0.26, pitch: 0.04, name: 'спереди' },
-  { rotate: 0.16, pitch: 0.05, name: 'три четверти' },
-  { rotate: 0.62, pitch: 0.04, name: 'сбоку' },
+  { pose: 'front', name: 'спереди' },
+  { pose: 'threeQuarter', name: 'три четверти' },
+  { pose: 'side', name: 'сбоку' },
 ];
 
 /**
@@ -1072,14 +1072,10 @@ function renderPreviews() {
         cv.width = 150; cv.height = 210;
         cv.title = pose.name;
         rowBox.appendChild(cv);
-        render3D(cv, res, {
+        renderPhoto(cv, res, {
           color: MUTED[idx % MUTED.length],
-          opacity: 0.97,
-          rotate: pose.rotate,
-          pitch: pose.pitch,
-          zoom: 1,
           texture: state.v3.texture,
-          photo: true,
+          pose: pose.pose,
         });
       }
     } catch { /* размер не подошёл */ }
@@ -1090,11 +1086,10 @@ function render3DView() {
   const canvas = $('#v3-canvas');
   if (!canvas || !current) return;
   const stage = canvas.parentElement;
-  // подгоняем размер канваса под окно (с devicePixelRatio)
   const rect = stage.getBoundingClientRect();
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = Math.max(300, Math.floor(rect.width - 40));
-  const h = Math.max(260, Math.floor(rect.height - 40));
+  const w = Math.max(320, Math.floor(rect.width - 40));
+  const h = Math.max(300, Math.floor(rect.height - 30));
   if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
@@ -1102,19 +1097,17 @@ function render3DView() {
     canvas.style.height = `${h}px`;
   }
   try {
-    const r = render3D(canvas, current, {
+    const r = renderPhoto(canvas, current, {
       color: state.v3.color,
-      opacity: state.v3.opacity / 100,
-      rotate: state.v3.rotate,
-      pitch: state.v3.pitch,
       texture: state.v3.texture,
+      pose: state.v3.pose,
     });
-    $('#v3-kind').textContent = r && r.kind === 'torso' ? 'манекен: лиф'
-      : r && r.kind === 'skirt' ? 'манекен: юбка'
-      : r && r.kind === 'trousers' ? 'манекен: брюки'
-      : 'плоские детали в 3D';
+    $('#v3-kind').textContent = r && r.kind === 'torso' ? 'на человеке: верх'
+      : r && r.kind === 'skirt' ? 'на человеке: юбка'
+      : r && r.kind === 'trousers' ? 'на человеке: брюки'
+      : 'изделие отдельно';
   } catch (e) {
-    $('#v3-kind').textContent = 'не удалось построить 3D: ' + (e.message || e);
+    $('#v3-kind').textContent = 'не удалось построить: ' + (e.message || e);
   }
 }
 
@@ -1221,61 +1214,13 @@ function bindEvents() {
   const colorInput = $('#v3-color');
   if (colorInput) {
     colorInput.oninput = () => { state.v3.color = colorInput.value; save(); render3DView(); };
-    const op = $('#v3-opacity');
-    op.oninput = () => {
-      state.v3.opacity = Number(op.value);
-      $('#v3-opacity-label').textContent = `${op.value} %`;
-      save();
-      render3DView();
-    };
-    $('#v3-rotate').onclick = () => {
-      state.v3.rotate = 0.14;
-      state.v3.pitch = 0.06;
-      save();
-      render3DView();
-    };
   }
 
-  // вращение 3D мышью и пальцем — для всех моделей
-  const v3canvas = $('#v3-canvas');
-  if (v3canvas) {
-    let dragging = false, lastX = 0, lastY = 0;
-    let raf = 0;
-    const schedule = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => { raf = 0; render3DView(); });
-    };
-    v3canvas.style.cursor = 'grab';
-    v3canvas.style.touchAction = 'none';
-    const start = (e) => {
-      dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      v3canvas.style.cursor = 'grabbing';
-      try { v3canvas.setPointerCapture(e.pointerId); } catch { /* старые браузеры */ }
-    };
-    const move = (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      state.v3.rotate += dx * 0.012;
-      state.v3.pitch = Math.max(-0.5, Math.min(0.7, state.v3.pitch + dy * 0.004));
-      schedule();
-    };
-    const end = () => { dragging = false; v3canvas.style.cursor = 'grab'; save(); };
-    v3canvas.addEventListener('pointerdown', start);
-    v3canvas.addEventListener('pointermove', move);
-    v3canvas.addEventListener('pointerup', end);
-    v3canvas.addEventListener('pointercancel', end);
-    v3canvas.addEventListener('pointerleave', end);
-    v3canvas.addEventListener('wheel', (e) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
-      state.v3.pitch = Math.max(-0.5, Math.min(0.7, state.v3.pitch - e.deltaY * 0.001));
-      schedule();
-    }, { passive: false });
+  // фото-вид: поза
+  const poseSel = $('#v3-pose');
+  if (poseSel) {
+    poseSel.value = state.v3.pose || 'front';
+    poseSel.onchange = () => { state.v3.pose = poseSel.value; save(); render3DView(); };
   }
 
   $('#btn-full').onclick = doFull;
@@ -1356,10 +1301,7 @@ function main() {
     $('#v3-texture').innerHTML = TEXTURES.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
     $('#v3-texture').value = state.v3.texture || 'cotton';
   }
-  if ($('#v3-opacity')) {
-    $('#v3-opacity').value = String(state.v3.opacity);
-    $('#v3-opacity-label').textContent = `${state.v3.opacity} %`;
-  }
+  if ($('#v3-pose')) $('#v3-pose').value = state.v3.pose || 'front';
   renderSidebar();
   renderCatalog();
   if (state.nav === 'kb') { showScreen('kb'); renderSidebar(); return; }

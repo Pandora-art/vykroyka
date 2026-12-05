@@ -172,7 +172,7 @@
       <div class="preview">
         <div class="tabs" role="tablist">
           <button class="tab active" data-tab="view" role="tab">Выкройка</button>
-          <button class="tab" data-tab="view3d" role="tab">3D-вид</button>
+          <button class="tab" data-tab="view3d" role="tab">Фото</button>
           <button class="tab" data-tab="pieces" role="tab">Детали и крой</button>
           <button class="tab" data-tab="how" role="tab">Как шить</button>
         </div>
@@ -202,12 +202,14 @@
               <select id="v3-texture"></select>
             </label>
             <label class="v3-field">
-              <span>Прозрачность <b id="v3-opacity-label">92 %</b></span>
-              <input type="range" id="v3-opacity" min="20" max="100" value="92">
+              <span>Поза</span>
+              <select id="v3-pose">
+                <option value="front">Спереди</option>
+                <option value="threeQuarter">Три четверти</option>
+                <option value="side">Сбоку</option>
+              </select>
             </label>
-            <button class="btn btn-small btn-ghost" id="v3-rotate">Сбросить ракурс</button>
             <span class="hint-inline" id="v3-kind"></span>
-            <span class="hint-inline">· потяните мышью, чтобы повернуть</span>
           </div>
           <div class="v3-previews" id="v3-previews"></div>
           <div class="view3d-stage"><canvas id="v3-canvas" width="900" height="620"></canvas></div>
