@@ -11,7 +11,7 @@ import {
 } from '../measures/catalog.js';
 import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
-import { PHOTO_SAMPLES, PHOTO_CREDITS } from './photos.js';
+import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_CREDITS } from './photos.js';
 import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
 import { NOTIONS, TOOLS } from '../kb/notions.js';
 import { SEAMS, SEAM_GROUPS } from '../kb/seams.js';
@@ -1106,7 +1106,10 @@ function renderPhotoTab() {
   const note = $('#photo-note');
   if (!stage || !currentModel) return;
 
-  const sample = PHOTO_SAMPLES[currentModel.id];
+  const own = PHOTO_SAMPLES[currentModel.id];
+  const byCat = CATEGORY_PHOTOS[currentModel.category];
+  const sample = own || byCat;
+  const isOwn = !!own;
   stage.innerHTML = '';
   if (sample) {
     const img = el('img');
@@ -1114,7 +1117,8 @@ function renderPhotoTab() {
     img.alt = sample.title;
     const cap = el('div', 'photo-caption');
     cap.innerHTML = '<b>' + escapeHtml(sample.title) + '</b>' +
-      '<br>Реальное изделие такой же формы из открытых источников (свободная лицензия).' +
+      (isOwn ? '' : '<br><span style="opacity:.75">Фото изделия этой категории — своего снимка для модели пока нет.</span>') +
+      '<br>Реальное изделие из открытых источников (свободная лицензия).' +
       '<br><span style="opacity:.7">Крой, длина и цвет у вашей модели могут отличаться — точный вид смотрите в «Выкройке» и по ссылке ниже.</span>';
     stage.append(img, cap);
     note.textContent = '';
