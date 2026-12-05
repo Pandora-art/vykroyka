@@ -16,6 +16,10 @@ import { TEXTURES, textureForFabric } from './textures.js';
 import { PHOTO_SAMPLES, PHOTO_CREDITS } from './photos.js';
 import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
 import { NOTIONS, TOOLS } from '../kb/notions.js';
+import { SEAMS, SEAM_GROUPS } from '../kb/seams.js';
+import { FEET, FEET_GROUPS } from '../kb/feet.js';
+import { FEET_PHOTOS, FEET_PHOTO_CREDITS } from '../kb/feet-photos.js';
+import { footSvg } from './foot-svg.js';
 
 const LS_KEY = 'vykroyka.v1';
 const AUD_ORDER = ['women', 'men', 'girls', 'boys'];
@@ -875,6 +879,8 @@ function showScreen(name) {
 
 const KB_TABS = [
   { id: 'fabrics', name: 'Ткани' },
+  { id: 'seams', name: 'Швы' },
+  { id: 'feet', name: 'Лапки' },
   { id: 'notions', name: 'Фурнитура и приёмы' },
   { id: 'tools', name: 'Инструменты' },
 ];
@@ -909,6 +915,46 @@ function renderKb() {
           <p><b>Как шить:</b> ${escapeHtml(f.sewing)}</p>
           <p><b>Уход:</b> ${escapeHtml(f.care)}</p>
           <p><b>Совет:</b> ${escapeHtml(f.notes)}</p>`;
+        list.appendChild(card);
+      }
+    }
+  } else if (state.kbTab === 'seams') {
+    for (const g of SEAM_GROUPS) {
+      for (const sm of SEAMS.filter((x) => x.group === g.id)) {
+        if (!hit(sm.name, sm.what, sm.use, sm.notFor, sm.tip, sm.settings)) continue;
+        count++;
+        const card = el('div', 'kb-card');
+        card.innerHTML = `
+          <div class="kb-group">${escapeHtml(g.name)}</div>
+          <h4>${escapeHtml(sm.name)}</h4>
+          <p><b>Что это:</b> ${escapeHtml(sm.what)}</p>
+          <p><b>Настройки:</b> ${escapeHtml(sm.settings)}</p>
+          <p><b>Хорошо для:</b> ${escapeHtml(sm.use)}</p>
+          <p><b>Не использовать для:</b> ${escapeHtml(sm.notFor)}</p>
+          <p><b>Совет:</b> ${escapeHtml(sm.tip)}</p>
+          <p class="kb-badges"><span>прочность: ${escapeHtml(sm.strength)}</span><span>тянется: ${escapeHtml(sm.stretch)}</span></p>`;
+        list.appendChild(card);
+      }
+    }
+  } else if (state.kbTab === 'feet') {
+    for (const g of FEET_GROUPS) {
+      for (const ft of FEET.filter((x) => x.group === g.id)) {
+        if (!hit(ft.name, ft.what, ft.use, ft.how, ft.notFor, ft.tip)) continue;
+        count++;
+        const card = el('div', 'kb-card kb-card-foot');
+        const img = el('img', 'kb-foot-img');
+        img.alt = ft.name;
+        img.src = (ft.photo && FEET_PHOTOS[ft.photo]) || footSvg(ft.scheme, 'схема');
+        const body = el('div', 'kb-foot-body');
+        body.innerHTML = `
+          <div class="kb-group">${escapeHtml(g.name)}</div>
+          <h4>${escapeHtml(ft.name)}</h4>
+          <p><b>Что это:</b> ${escapeHtml(ft.what)}</p>
+          <p><b>Для чего:</b> ${escapeHtml(ft.use)}</p>
+          <p><b>Как пользоваться:</b> ${escapeHtml(ft.how)}</p>
+          <p><b>Не использовать для:</b> ${escapeHtml(ft.notFor)}</p>
+          <p><b>Совет:</b> ${escapeHtml(ft.tip)}</p>`;
+        card.append(img, body);
         list.appendChild(card);
       }
     }
