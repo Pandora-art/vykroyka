@@ -11,6 +11,10 @@ import {
 } from '../measures/catalog.js';
 import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
+import { render3D, garmentKind } from './view3d.js';
+import { TEXTURES, textureForFabric } from './textures.js';
+import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
+import { NOTIONS, TOOLS } from '../kb/notions.js';
 
 const LS_KEY = 'vykroyka.v1';
 const AUD_ORDER = ['women', 'men', 'girls', 'boys'];
@@ -26,6 +30,11 @@ const state = {
   params: {},   // { modelId: { paramId: value } }
   sa: 1,
   hem: null,
+  nav: 'catalog',     // catalog | kb | online
+  v3: { color: '#c2552f', opacity: 92, rotate: 0.14, pitch: 0.06, texture: 'cotton' },
+  kbTab: 'fabrics',
+  kbQuery: '',
+  online: { modelId: null, width: 140, piece: 100, fabric: 'cotton-linen', color: '' },
   fabricWidth: 140,   // ширина ткани для расчёта расхода, см
   pieceLength: 100,   // длина отреза, если ткань продаётся кусками (0 — покупаю метражом)
 
@@ -62,6 +71,8 @@ function load() {
     if (s.hem !== undefined) state.hem = s.hem;
     if (Number.isFinite(s.fabricWidth)) state.fabricWidth = s.fabricWidth;
     if (Number.isFinite(s.pieceLength)) state.pieceLength = s.pieceLength;
+    if (s.v3) state.v3 = { ...state.v3, ...s.v3 };
+    if (s.online) state.online = { ...state.online, ...s.online };
     if (typeof s.withSA === 'boolean') state.withSA = s.withSA;
     if (Array.isArray(s.profiles)) state.profiles = s.profiles;
   } catch {
@@ -74,6 +85,7 @@ function save() {
       aud: state.aud, section: state.section, modelId: state.modelId, measures: state.measures, params: state.params,
       sa: state.sa, hem: state.hem, withSA: state.withSA, profiles: state.profiles,
       fabricWidth: state.fabricWidth, pieceLength: state.pieceLength,
+      v3: state.v3, online: state.online,
     }));
   } catch {
     /* переполнение хранилища — не критично */
@@ -278,8 +290,8 @@ function openModel(id) {
     if (preset) Object.assign(audMeasures(), preset);
   }
   save();
-  $('#screen-choose').hidden = true;
-  $('#screen-build').hidden = false;
+  showScreen('build');
+  renderSidebar();
   $('#build-name').textContent = currentModel.name;
   $('#build-summary').textContent = currentModel.summary || '';
   current = null;
@@ -606,6 +618,7 @@ function rebuild() {
   renderPieces();
   renderHow();
   updateDownloads();
+  if (!$('#tab-view3d')?.hidden) requestAnimationFrame(render3DView);
   if (warns.length) showStageMessage('Проверьте мерки', warns.join('. '), true);
 }
 
@@ -819,6 +832,239 @@ function updateDownloads() {
   }
 }
 
+
+// ───────────── боковое меню и экраны ─────────────
+
+function renderSidebar() {
+  const box = $('#side-sections');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const sec of SECTIONS) {
+    const n = listModels({ section: sec.id }).length;
+    if (!n) continue;
+    const b = el('button', `side-item${state.nav === 'catalog' && state.section === sec.id ? ' active' : ''}`);
+    b.type = 'button';
+    b.innerHTML = `<span>${escapeHtml(sec.name)}</span><span class="count">${n}</span>`;
+    b.onclick = () => {
+      state.nav = 'catalog';
+      state.section = sec.id;
+      state.category = null;
+      save();
+      showScreen('choose');
+      renderCatalog();
+      renderSidebar();
+    };
+    box.appendChild(b);
+  }
+  $('#nav-kb')?.classList.toggle('active', state.nav === 'kb');
+  $('#nav-online')?.classList.toggle('active', state.nav === 'online');
+}
+
+function showScreen(name) {
+  const map = { choose: '#screen-choose', build: '#screen-build', kb: '#screen-kb', online: '#screen-online' };
+  for (const [key, sel] of Object.entries(map)) {
+    const node = $(sel);
+    if (node) node.hidden = key !== name;
+  }
+  if (name === 'kb') renderKb();
+  if (name === 'online') renderOnline();
+}
+
+// ───────────── база знаний ─────────────
+
+const KB_TABS = [
+  { id: 'fabrics', name: 'Ткани' },
+  { id: 'notions', name: 'Фурнитура и приёмы' },
+  { id: 'tools', name: 'Инструменты' },
+];
+
+function renderKb() {
+  const tabs = $('#kb-tabs');
+  tabs.innerHTML = '';
+  for (const t of KB_TABS) {
+    const b = el('button', t.id === state.kbTab ? 'active' : '');
+    b.type = 'button';
+    b.textContent = t.name;
+    b.onclick = () => { state.kbTab = t.id; renderKb(); };
+    tabs.appendChild(b);
+  }
+  const q = state.kbQuery.trim().toLowerCase();
+  const hit = (...parts) => !q || parts.join(' ').toLowerCase().includes(q);
+  const list = $('#kb-list');
+  list.innerHTML = '';
+  let count = 0;
+
+  if (state.kbTab === 'fabrics') {
+    for (const g of FABRIC_GROUPS) {
+      for (const f of FABRICS.filter((x) => x.group === g.id)) {
+        if (!hit(f.name, (f.aliases || []).join(' '), f.feel, (f.best || []).join(' '), f.notes)) continue;
+        count++;
+        const card = el('div', 'kb-card');
+        card.innerHTML = `
+          <div class="kb-group">${escapeHtml(g.name)}</div>
+          <h4>${escapeHtml(f.name)}</h4>
+          <p><b>Как выглядит:</b> ${escapeHtml(f.feel)}</p>
+          <p><b>Хорошо для:</b> ${(f.best || []).map(escapeHtml).join(', ')}</p>
+          <p><b>Как шить:</b> ${escapeHtml(f.sewing)}</p>
+          <p><b>Уход:</b> ${escapeHtml(f.care)}</p>
+          <p><b>Совет:</b> ${escapeHtml(f.notes)}</p>`;
+        list.appendChild(card);
+      }
+    }
+  } else if (state.kbTab === 'notions') {
+    for (const n of NOTIONS) {
+      if (!hit(n.name, n.what, n.how, n.pick, n.mistakes)) continue;
+      count++;
+      const card = el('div', 'kb-card');
+      card.innerHTML = `
+        <div class="kb-group">${escapeHtml(n.group || '')}</div>
+        <h4>${escapeHtml(n.name)}</h4>
+        <p><b>Что это:</b> ${escapeHtml(n.what)}</p>
+        <p><b>Как делать:</b> ${escapeHtml(n.how)}</p>
+        <p><b>Частые ошибки:</b> ${escapeHtml(n.mistakes)}</p>
+        <p><b>Что выбрать:</b> ${escapeHtml(n.pick)}</p>`;
+      list.appendChild(card);
+    }
+  } else {
+    for (const t of TOOLS) {
+      if (!hit(t.name, t.text)) continue;
+      count++;
+      const card = el('div', 'kb-card');
+      card.innerHTML = `<h4>${escapeHtml(t.name)}</h4><p>${escapeHtml(t.text)}</p>`;
+      list.appendChild(card);
+    }
+  }
+  if (!count) list.appendChild(el('div', 'kb-empty', 'Ничего не нашлось — попробуйте другое слово.'));
+}
+
+// ───────────── подбор ткани (Ozon) ─────────────
+
+function ozonUrl(query) {
+  return `https://www.ozon.ru/search/?text=${encodeURIComponent(query)}`;
+}
+
+function renderOnline() {
+  const sel = $('#on-model');
+  if (!sel) return;
+  // список моделей: только «швейные» разделы
+  const models = listModels({}).filter((m) => ['clothing', 'accessories', 'leather'].includes(sectionOf(m)));
+  if (!sel.options.length) {
+    sel.innerHTML = models.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+  }
+  if (state.online.modelId) sel.value = state.online.modelId;
+  else state.online.modelId = sel.value;
+
+  const fabSel = $('#on-fabric');
+  if (fabSel && !fabSel.options.length) {
+    fabSel.innerHTML = FABRIC_GROUPS.map((g) => {
+      const items = FABRICS.filter((f) => f.group === g.id).map((f) => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('');
+      return `<optgroup label="${escapeHtml(g.name)}">${items}</optgroup>`;
+    }).join('');
+    fabSel.value = state.online.fabric;
+  }
+
+  const upd = () => {
+    const model = getModel(state.online.modelId);
+    const res = (() => {
+      try {
+        return buildPattern(model, {
+          audience: modelAudiences(model)[0],
+          measures: measuresFor(model),
+          params: modelParams(model.id),
+          sa: state.sa,
+          hem: state.hem ?? undefined,
+        });
+      } catch { return null; }
+    })();
+    const resultEl = $('#on-result');
+    const warn = $('#on-warn');
+    if (!res) {
+      resultEl.textContent = 'Сначала задайте мерки на вкладке модели — тогда расчёт станет точным.';
+      warn.innerHTML = '';
+      return;
+    }
+    try {
+      const f = out.estimateFabric ? out.estimateFabric(res, { fabricWidth: state.online.width, pieceLength: state.online.piece, withSA: state.withSA }) : null;
+      resultEl.textContent = f ? String(f.text).split(' Нужно ')[0] : '';
+      warn.innerHTML = f && f.fitWarnings && f.fitWarnings.length
+        ? `<div class="fabric-warn"><b>Не помещается в ткань:</b><ul>${f.fitWarnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}</ul></div>`
+        : '';
+      // что ещё нужно
+      const info = model.info || {};
+      $('#on-extra').innerHTML = `
+        <p>${escapeHtml(info.notions || 'Фурнитура указана в разделе «Как шить» модели.')}</p>
+        <p class="hint">Модель: ${escapeHtml(model.name)} · деталей: ${res.pieces.length}.</p>`;
+    } catch (e) {
+      resultEl.textContent = 'Не удалось рассчитать: ' + (e.message || e);
+    }
+  };
+
+  sel.onchange = () => { state.online.modelId = sel.value; save(); upd(); };
+  $('#on-width').oninput = (e) => { state.online.width = Number(e.target.value) || 140; save(); upd(); };
+  $('#on-piece').oninput = (e) => { state.online.piece = Number(e.target.value) || 0; save(); upd(); };
+  if (fabSel) fabSel.onchange = () => { state.online.fabric = fabSel.value; save(); };
+  $('#on-color').oninput = (e) => { state.online.color = e.target.value; save(); };
+
+  const makeQuery = () => {
+    const f = FABRICS.find((x) => x.id === (fabSel ? fabSel.value : state.online.fabric));
+    const parts = ['ткань', f ? f.name.toLowerCase() : '', state.online.color.trim()].filter(Boolean);
+    return parts.join(' ');
+  };
+  const refreshLink = () => {
+    const url = ozonUrl(makeQuery());
+    $('#on-link').textContent = url;
+    return url;
+  };
+  $('#on-go').onclick = () => {
+    const url = refreshLink();
+    try {
+      if (window.vykroyka) window.open(url, '_blank');
+      else window.open(url, '_blank', 'noopener');
+    } catch { /* браузер сам откроет */ }
+  };
+  $('#on-copy').onclick = async () => {
+    const url = refreshLink();
+    try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); }
+    catch { window.open(url, '_blank'); }
+  };
+  refreshLink();
+  upd();
+}
+
+// ───────────── 3D-вид ─────────────
+
+function render3DView() {
+  const canvas = $('#v3-canvas');
+  if (!canvas || !current) return;
+  const stage = canvas.parentElement;
+  // подгоняем размер канваса под окно (с devicePixelRatio)
+  const rect = stage.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(300, Math.floor(rect.width - 40));
+  const h = Math.max(260, Math.floor(rect.height - 40));
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+  }
+  try {
+    const r = render3D(canvas, current, {
+      color: state.v3.color,
+      opacity: state.v3.opacity / 100,
+      rotate: state.v3.rotate,
+      pitch: state.v3.pitch,
+      texture: state.v3.texture,
+    });
+    $('#v3-kind').textContent = r && r.kind === 'torso' ? 'манекен: лиф'
+      : r && r.kind === 'skirt' ? 'манекен: юбка'
+      : r && r.kind === 'trousers' ? 'манекен: брюки'
+      : 'плоские детали в 3D';
+  } catch (e) {
+    $('#v3-kind').textContent = 'не удалось построить 3D: ' + (e.message || e);
+  }
+}
+
 // ───────────── скачивание ─────────────
 
 async function saveBytes(bytes, name, mime) {
@@ -906,12 +1152,96 @@ function bindEvents() {
     state.modelId = null;
     // при возврате показываем раздел той модели, которую открывали
     if (currentModel) state.section = sectionOf(currentModel);
+    state.nav = 'catalog';
     save();
+    showScreen('choose');
     renderCatalog();
+    renderSidebar();
   };
+  // 3D-вид: цвет, прозрачность, поворот
+  const texSel = $('#v3-texture');
+  if (texSel) {
+    texSel.innerHTML = TEXTURES.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+    texSel.value = state.v3.texture || 'cotton';
+    texSel.onchange = () => { state.v3.texture = texSel.value; save(); render3DView(); };
+  }
+  const colorInput = $('#v3-color');
+  if (colorInput) {
+    colorInput.oninput = () => { state.v3.color = colorInput.value; save(); render3DView(); };
+    const op = $('#v3-opacity');
+    op.oninput = () => {
+      state.v3.opacity = Number(op.value);
+      $('#v3-opacity-label').textContent = `${op.value} %`;
+      save();
+      render3DView();
+    };
+    $('#v3-rotate').onclick = () => {
+      state.v3.rotate = 0.14;
+      state.v3.pitch = 0.06;
+      save();
+      render3DView();
+    };
+  }
+
+  // вращение 3D мышью и пальцем — для всех моделей
+  const v3canvas = $('#v3-canvas');
+  if (v3canvas) {
+    let dragging = false, lastX = 0, lastY = 0;
+    let raf = 0;
+    const schedule = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; render3DView(); });
+    };
+    v3canvas.style.cursor = 'grab';
+    v3canvas.style.touchAction = 'none';
+    const start = (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      v3canvas.style.cursor = 'grabbing';
+      try { v3canvas.setPointerCapture(e.pointerId); } catch { /* старые браузеры */ }
+    };
+    const move = (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      state.v3.rotate += dx * 0.012;
+      state.v3.pitch = Math.max(-0.5, Math.min(0.7, state.v3.pitch + dy * 0.004));
+      schedule();
+    };
+    const end = () => { dragging = false; v3canvas.style.cursor = 'grab'; save(); };
+    v3canvas.addEventListener('pointerdown', start);
+    v3canvas.addEventListener('pointermove', move);
+    v3canvas.addEventListener('pointerup', end);
+    v3canvas.addEventListener('pointercancel', end);
+    v3canvas.addEventListener('pointerleave', end);
+    v3canvas.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      state.v3.pitch = Math.max(-0.5, Math.min(0.7, state.v3.pitch - e.deltaY * 0.001));
+      schedule();
+    }, { passive: false });
+  }
+
   $('#btn-full').onclick = doFull;
   $('#btn-a4').onclick = doA4;
   $('#btn-svg').onclick = doSvg;
+  $('#nav-kb').onclick = () => {
+    state.nav = 'kb';
+    save();
+    showScreen('kb');
+    renderSidebar();
+  };
+  $('#nav-online').onclick = () => {
+    state.nav = 'online';
+    save();
+    showScreen('online');
+    renderSidebar();
+  };
+  $('#kb-search').oninput = (e) => { state.kbQuery = e.target.value; renderKb(); };
+
   $('#btn-about').onclick = () => modal('О программе', `
     <p><b>Выкройка</b> — бесплатная программа для построения выкроек по вашим меркам.</p>
     <p>Работает без интернета. Мерки и профили хранятся только на вашем компьютере.</p>
@@ -955,8 +1285,9 @@ function bindEvents() {
   for (const tab of document.querySelectorAll('.tab')) {
     tab.onclick = () => {
       for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t === tab);
-      for (const id of ['view', 'pieces', 'how']) $(`#tab-${id}`).hidden = tab.dataset.tab !== id;
+      for (const id of ['view', 'view3d', 'pieces', 'how']) $(`#tab-${id}`).hidden = tab.dataset.tab !== id;
       if (tab.dataset.tab === 'view') requestAnimationFrame(applyZoom);
+      if (tab.dataset.tab === 'view3d') requestAnimationFrame(render3DView);
     };
   }
   window.addEventListener('resize', () => { if (!$('#screen-build').hidden) applyZoom(); });
@@ -967,7 +1298,19 @@ function bindEvents() {
 function main() {
   load();
   bindEvents();
+  if ($('#v3-color')) $('#v3-color').value = state.v3.color;
+  if ($('#v3-texture')) {
+    $('#v3-texture').innerHTML = TEXTURES.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+    $('#v3-texture').value = state.v3.texture || 'cotton';
+  }
+  if ($('#v3-opacity')) {
+    $('#v3-opacity').value = String(state.v3.opacity);
+    $('#v3-opacity-label').textContent = `${state.v3.opacity} %`;
+  }
+  renderSidebar();
   renderCatalog();
+  if (state.nav === 'kb') { showScreen('kb'); renderSidebar(); return; }
+  if (state.nav === 'online') { showScreen('online'); renderSidebar(); return; }
   if (state.modelId) {
     try {
       openModel(state.modelId);

@@ -29,7 +29,15 @@
   </div>
 </header>
 
-<main>
+<main class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Разделы">
+    <div class="side-title">Каталог</div>
+    <div id="side-sections"></div>
+    <div class="side-title">Ещё</div>
+    <button class="side-item" data-nav="kb" id="nav-kb">База знаний</button>
+    <button class="side-item" data-nav="online" id="nav-online">Подбор ткани</button>
+  </nav>
+  <div class="content">
   <!-- ───── экран выбора изделия ───── -->
   <section id="screen-choose" class="screen">
     <div class="section-switch" id="section-switch" role="tablist" aria-label="Раздел"></div>
@@ -46,6 +54,54 @@
     </div>
     <div class="grid" id="model-grid"></div>
     <p class="empty" id="grid-empty" hidden>Ничего не нашлось. Попробуйте другое слово или другую категорию.</p>
+  </section>
+
+  <!-- ───── база знаний ───── -->
+  <section id="screen-kb" class="screen kb" hidden>
+    <div class="kb-head">
+      <h2>База знаний</h2>
+      <input id="kb-search" type="search" placeholder="Найти ткань, фурнитуру, приём: лён, молния, вытачка…">
+    </div>
+    <div class="kb-tabs" id="kb-tabs"></div>
+    <div class="kb-list" id="kb-list"></div>
+  </section>
+
+  <!-- ───── подбор ткани ───── -->
+  <section id="screen-online" class="screen online" hidden>
+    <div class="kb-head">
+      <h2>Подбор ткани</h2>
+      <p class="hint">Рассчитайте, сколько нужно ткани для модели, и откройте поиск подходящей ткани на Ozon.</p>
+    </div>
+    <div class="online-grid">
+      <div class="card2">
+        <h4>1. Что шьём</h4>
+        <select id="on-model"></select>
+        <p class="hint" id="on-model-hint"></p>
+        <div class="row2" style="margin-top:10px">
+          <label class="field"><span>Ширина ткани, см</span><div class="row"><input type="number" id="on-width" value="140" min="20" max="400"><span class="unit">см</span></div></label>
+          <label class="field"><span>Длина отреза, см</span><div class="row"><input type="number" id="on-piece" value="100" min="20" max="500"><span class="unit">см</span></div></label>
+        </div>
+        <p class="fabric-result" id="on-result"></p>
+        <div id="on-warn"></div>
+      </div>
+      <div class="card2">
+        <h4>2. Какая ткань</h4>
+        <div class="row2">
+          <label class="field"><span>Тип ткани</span><select id="on-fabric"></select></label>
+          <label class="field"><span>Цвет</span><input type="text" id="on-color" placeholder="например: молочный, олива"></label>
+        </div>
+        <p class="hint">Поиск откроется в браузере на Ozon — там цены и наличие в реальном времени.</p>
+        <div class="online-actions">
+          <button class="btn btn-primary" id="on-go"><span>Найти на Ozon</span><small>откроется браузер</small></button>
+          <button class="btn btn-ghost" id="on-copy">Скопировать ссылку</button>
+        </div>
+        <p class="hint" id="on-link"></p>
+      </div>
+      <div class="card2">
+        <h4>3. Что понадобится ещё</h4>
+        <div id="on-extra"></div>
+      </div>
+    </div>
   </section>
 
   <!-- ───── экран конструктора ───── -->
@@ -116,6 +172,7 @@
       <div class="preview">
         <div class="tabs" role="tablist">
           <button class="tab active" data-tab="view" role="tab">Выкройка</button>
+          <button class="tab" data-tab="view3d" role="tab">3D-вид</button>
           <button class="tab" data-tab="pieces" role="tab">Детали и крой</button>
           <button class="tab" data-tab="how" role="tab">Как шить</button>
         </div>
@@ -132,6 +189,27 @@
             <div class="sheet" id="sheet"></div>
             <div class="stage-msg" id="stage-msg" hidden></div>
           </div>
+        </div>
+
+        <div class="tab-panel" id="tab-view3d" hidden>
+          <div class="view3d-tools">
+            <label class="v3-field">
+              <span>Цвет изделия</span>
+              <input type="color" id="v3-color" value="#c2552f">
+            </label>
+            <label class="v3-field">
+              <span>Ткань</span>
+              <select id="v3-texture"></select>
+            </label>
+            <label class="v3-field">
+              <span>Прозрачность <b id="v3-opacity-label">92 %</b></span>
+              <input type="range" id="v3-opacity" min="20" max="100" value="92">
+            </label>
+            <button class="btn btn-small btn-ghost" id="v3-rotate">Сбросить ракурс</button>
+            <span class="hint-inline" id="v3-kind"></span>
+            <span class="hint-inline">· потяните мышью, чтобы повернуть</span>
+          </div>
+          <div class="view3d-stage"><canvas id="v3-canvas" width="900" height="620"></canvas></div>
         </div>
 
         <div class="tab-panel" id="tab-pieces" hidden>
@@ -162,6 +240,7 @@
       </div>
     </div>
   </section>
+  </div>
 </main>
 
 <div class="modal" id="modal" hidden>
