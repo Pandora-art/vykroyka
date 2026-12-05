@@ -13,6 +13,7 @@ import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
 import { renderPhoto, garmentKind } from './photo.js';
 import { TEXTURES, textureForFabric } from './textures.js';
+import { PHOTO_SAMPLES } from './photos.js';
 import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
 import { NOTIONS, TOOLS } from '../kb/notions.js';
 
@@ -1046,6 +1047,23 @@ const POSES = [
  * «Фото» готовой вещи на живом человеке: несколько поз и эталонные размеры.
  * Женские модели — 54 и 64, мужские — 52, детские — 128.
  */
+/** Реальная фотография готового изделия (если есть в библиотеке). */
+function renderPhotoSample() {
+  const box = $('#v3-sample');
+  if (!box || !currentModel) return;
+  const sample = PHOTO_SAMPLES[currentModel.id];
+  if (!sample) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '';
+  const img = el('img');
+  img.src = sample.dataUrl;          // встроенное фото (data URL), интернет не нужен
+  img.alt = sample.title;
+  const text = el('div', 'v3-sample-text');
+  text.innerHTML = '<b>Фото готового изделия.</b><br>' + escapeHtml(sample.title) +
+    '<br>Так вещь выглядит в жизни — сравнивайте с рисованным видом.';
+  box.append(img, text);
+}
+
 function renderPreviews() {
   const box = $('#v3-previews');
   if (!box || !current) return;
@@ -1285,7 +1303,7 @@ function bindEvents() {
       for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t === tab);
       for (const id of ['view', 'view3d', 'pieces', 'how']) $(`#tab-${id}`).hidden = tab.dataset.tab !== id;
       if (tab.dataset.tab === 'view') requestAnimationFrame(applyZoom);
-      if (tab.dataset.tab === 'view3d') requestAnimationFrame(() => { render3DView(); renderPreviews(); });
+      if (tab.dataset.tab === 'view3d') requestAnimationFrame(() => { renderPhotoSample(); render3DView(); renderPreviews(); });
     };
   }
   window.addEventListener('resize', () => { if (!$('#screen-build').hidden) applyZoom(); });

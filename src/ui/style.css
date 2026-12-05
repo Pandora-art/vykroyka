@@ -90,6 +90,9 @@ main.layout { flex-direction: row; }
 .hint-inline { font-size: 12px; color: var(--ink-3); }
 #tab-view3d { overflow: auto; }
 .view3d-stage { flex: none; height: 40vh; min-height: 260px; display: flex; align-items: center; justify-content: center; padding: 8px 18px 12px; }
+.v3-sample { flex: none; display: flex; align-items: center; gap: 14px; padding: 0 18px 10px; }
+.v3-sample img { height: 190px; border-radius: 10px; box-shadow: var(--shadow); border: 1px solid var(--line); background: #fff; }
+.v3-sample .v3-sample-text { font-size: 12.5px; color: var(--ink-3); max-width: 260px; line-height: 1.45; }
 .v3-previews { display: flex; flex: none; gap: 12px; padding: 0 18px 10px; flex-wrap: wrap; overflow-x: auto; min-height: 156px; }
 .v3-preview { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; text-align: center; flex: 0 0 auto; }
 .v3-pose-row { display: flex; gap: 3px; }
