@@ -1113,8 +1113,9 @@ function renderPhotoTab() {
     img.src = sample.dataUrl;             // встроенное фото, интернет не нужен
     img.alt = sample.title;
     const cap = el('div', 'photo-caption');
-    cap.innerHTML = '<b>Фото похожего изделия.</b><br>' + escapeHtml(sample.title) +
-      (PHOTO_CREDITS && PHOTO_CREDITS.length ? '<br><span style="opacity:.7">Фото из открытых источников (свободная лицензия), авторы — в «О программе».</span>' : '');
+    cap.innerHTML = '<b>' + escapeHtml(sample.title) + '</b>' +
+      '<br>Реальное изделие такой же формы из открытых источников (свободная лицензия).' +
+      '<br><span style="opacity:.7">Крой, длина и цвет у вашей модели могут отличаться — точный вид смотрите в «Выкройке» и по ссылке ниже.</span>';
     stage.append(img, cap);
     note.textContent = '';
   } else {
