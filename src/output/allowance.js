@@ -611,6 +611,23 @@ export function cutOutline(piece, { enabled = true, miterLimit = MITER_LIMIT } =
 
 function compute(piece, enabled, miter) {
   const warnings = [];
+  // Защита от физически невозможного припуска: на узкой детали (лямка, браслет, планка)
+  // припуск 1 см «съедает» всю ширину. Ограничиваем припуск четвертью меньшей стороны.
+  (() => {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const e of piece.edges) for (const q of e.pts) {
+      if (q.x < minX) minX = q.x;
+      if (q.x > maxX) maxX = q.x;
+      if (q.y < minY) minY = q.y;
+      if (q.y > maxY) maxY = q.y;
+    }
+    const minSide = Math.min(maxX - minX, maxY - minY);
+    if (!Number.isFinite(minSide) || minSide <= 0) return;
+    const limit = Math.max(0.3, minSide / 4);
+    for (const e of piece.edges) {
+      if ((e.sa || 0) > limit) e.sa = Math.round(limit * 10) / 10;
+    }
+  })();
   const label = piece.name ? `«${piece.name}»: ` : '';
   const { V: V0, S: S0 } = collect(piece);
   if (V0.length < 3) {

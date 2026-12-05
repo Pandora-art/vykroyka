@@ -1033,6 +1033,47 @@ function renderOnline() {
 
 // ───────────── 3D-вид ─────────────
 
+/** Приятные приглушённые цвета для пререндеров. */
+const MUTED = ['#a98b74', '#8b9a80', '#9c8a9b', '#8492a3'];
+
+/**
+ * Пререндер готовой вещи на манекене для «эталонных» размеров:
+ * женские — 54 и 64, мужские — 52, детские — 128.
+ */
+function renderPreviews() {
+  const box = $('#v3-previews');
+  if (!box || !current) return;
+  const aud = state.aud;
+  const wanted = aud === 'men' ? [50, 52] : aud === 'boys' || aud === 'girls' ? [128] : [54, 64];
+  const sizes = (SIZES[aud] || []).filter((r) => wanted.includes(r.size));
+  box.innerHTML = '';
+  sizes.forEach((row, idx) => {
+    const wrap = el('div', 'v3-preview');
+    const cv = el('canvas');
+    cv.width = 300; cv.height = 420;
+    const label = el('span', null, `${AUDIENCES[aud].short} · размер ${row.size}${aud === 'men' ? ' (муж.)' : ''}`);
+    wrap.append(cv, label);
+    box.appendChild(wrap);
+    try {
+      const res = buildPattern(currentModel, {
+        audience: aud,
+        measures: { height: row.height, bust: row.bust, waist: row.waist, hip: row.hip },
+        params: modelParams(currentModel.id),
+        sa: state.sa,
+        hem: state.hem ?? undefined,
+      });
+      render3D(cv, res, {
+        color: MUTED[idx % MUTED.length],
+        opacity: 0.97,
+        rotate: 0.12,
+        pitch: 0.05,
+        zoom: 1,
+        texture: state.v3.texture,
+      });
+    } catch { /* размер не подошёл — просто пропускаем */ }
+  });
+}
+
 function render3DView() {
   const canvas = $('#v3-canvas');
   if (!canvas || !current) return;
@@ -1287,7 +1328,7 @@ function bindEvents() {
       for (const t of document.querySelectorAll('.tab')) t.classList.toggle('active', t === tab);
       for (const id of ['view', 'view3d', 'pieces', 'how']) $(`#tab-${id}`).hidden = tab.dataset.tab !== id;
       if (tab.dataset.tab === 'view') requestAnimationFrame(applyZoom);
-      if (tab.dataset.tab === 'view3d') requestAnimationFrame(render3DView);
+      if (tab.dataset.tab === 'view3d') requestAnimationFrame(() => { render3DView(); renderPreviews(); });
     };
   }
   window.addEventListener('resize', () => { if (!$('#screen-build').hidden) applyZoom(); });

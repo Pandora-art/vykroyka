@@ -51,27 +51,31 @@ export function garmentKind(result) {
  * Параметры человеческой фигуры из мерок.
  * Женская: талия уже бёдер, грудь, плечи чуть уже; мужская: плечи шире, талия не так выражена.
  */
-function bodyParams(m, sex /* 'female' | 'male' */) {
-  const bust = m.bust || (sex === 'male' ? 100 : 92);
-  const waist = m.waist || (sex === 'male' ? 86 : 74);
-  const hip = m.hip || (sex === 'male' ? 104 : 100);
-  const height = m.height || (sex === 'male' ? 176 : 164);
-  const shoulder = m.shoulder || (sex === 'male' ? 14.8 : 12.2);
-  const neck = m.neck || (sex === 'male' ? 40 : 35);
-  const upperArm = m.upperArm || (sex === 'male' ? 31 : 28);
+function bodyParams(m, sex /* 'female' | 'male' | 'child' */) {
+  const male = sex === 'male';
+  const child = sex === 'child';
+  const bust = m.bust || (child ? 60 : male ? 100 : 92);
+  const waist = m.waist || (child ? 54 : male ? 86 : 74);
+  const hip = m.hip || (child ? 66 : male ? 104 : 100);
+  const height = m.height || (child ? 128 : male ? 176 : 164);
+  const shoulder = m.shoulder || (child ? 8.2 : male ? 14.8 : 12.2);
+  const neck = m.neck || (child ? 27 : male ? 40 : 35);
+  const upperArm = m.upperArm || (child ? 17 : male ? 31 : 28);
   const thigh = m.thigh || hip * 0.585;
-  const headH = height / 7.5;                 // высота головы — 1/7,5 роста (человеческие пропорции)
+  // Пропорции магазинного манекена: у ребёнка голова крупнее (1/6 роста), у взрослых 1/7,5
+  const headH = height / (child ? 6.1 : 7.5);
   return {
-    bust, waist, hip, height, shoulder, neck, upperArm, thigh, headH,
-    shoulderW: sex === 'male' ? bust * 0.27 : bust * 0.235,
+    bust, waist, hip, height, shoulder, neck, upperArm, thigh, headH, child, male,
+    // магазинные манекены: плечи чуть уже реальных, талия мягче — это «классическая» фигура
+    shoulderW: child ? bust * 0.26 : male ? bust * 0.255 : bust * 0.225,
     neckR: neck / (2 * Math.PI),
     bustR: bust / (2 * Math.PI),
     waistR: waist / (2 * Math.PI),
     hipR: hip / (2 * Math.PI),
     armR: upperArm / (2 * Math.PI),
     thighR: thigh / (2 * Math.PI),
-    bustDepth: sex === 'male' ? 0.92 : 1.12,   // грудь выступает вперёд у женщин
-    hipDepth: sex === 'male' ? 0.9 : 1.02,
+    bustDepth: child ? 1 : male ? 0.92 : 1.1,
+    hipDepth: child ? 0.95 : male ? 0.9 : 1.02,
     sex,
   };
 }
@@ -81,13 +85,15 @@ function bodyLevels(bp) {
   const headTop = 0;
   const chin = bp.headH;
   const neckBase = chin + bp.headH * 0.34;
-  const shoulder = neckBase + bp.headH * 0.12;
-  const bust = shoulder + bp.bustR * 1.15;
-  const waist = bust + (bp.height - bp.headH * 4.2 - shoulder - bp.bustR) * 0.42;
-  const hip = waist + bp.height * 0.13;
-  const knee = hip + bp.height * 0.28;
-  const ankle = knee + bp.height * 0.27;
-  return { headTop, chin, neckBase, shoulder, bust, waist, hip, knee, ankle: Math.min(ankle, bp.height) };
+  const shoulder = neckBase + bp.headH * 0.1;
+  const bust = shoulder + bp.bustR * (bp.child ? 1.0 : 1.15);
+  // торс: у ребёнка он короче, ноги — тоже
+  const torsoShare = bp.child ? 0.34 : 0.4;
+  const waist = bust + (bp.height - bp.headH * 3.6 - shoulder - bp.bustR) * torsoShare * 0.5;
+  const hip = waist + bp.height * (bp.child ? 0.1 : 0.13);
+  const knee = hip + bp.height * (bp.child ? 0.24 : 0.28);
+  const ankle = knee + bp.height * (bp.child ? 0.23 : 0.27);
+  return { headTop, chin, neckBase, shoulder, bust, waist, hip, knee, ankle: Math.min(ankle, bp.height * 0.99) };
 }
 
 /** Радиус торса по высоте (эллипс: ширина/глубина). */
@@ -160,16 +166,20 @@ export function render3D(canvas, result, opts = {}) {
   // определение пола: по аудитории модели
   const aud = result.aud || result.model?.audience;
   const audienceList = Array.isArray(aud) ? aud : aud ? [aud] : [];
-  const sex = opts.sex || (audienceList.includes('men') || audienceList.includes('boys') ? 'male' : 'female');
+  // классическая фигура манекена: женщина / мужчина / ребёнок
+  const sex = opts.sex || (
+    audienceList.includes('girls') || audienceList.includes('boys') ? 'child'
+      : audienceList.includes('men') ? 'male' : 'female'
+  );
 
   const bp = bodyParams(m, sex);
   const levels = bodyLevels(bp);
 
   // кадр: фигура целиком по высоте
-  const figH = bp.height * 1.02;
-  const scale = Math.min((H * 0.86) / figH, (W * 0.55) / (bp.hipR * 4)) * zoom;
+  const figH = bp.height * 1.06;
+  const scale = Math.min((H * 0.8) / figH, (W * 0.55) / (bp.hipR * 4)) * zoom;
   const cx = W / 2;
-  const cy = H * 0.52 - (bp.height * 0.5) * scale;
+  const cy = H * 0.47 - (bp.height * 0.5) * scale;
 
   const camera = makeCamera({ W, H, scale, rot, pitch, cx, cy });
 
@@ -230,75 +240,120 @@ export function render3D(canvas, result, opts = {}) {
     }
   };
 
-  // ───── манекен ─────
-  const addCapsule = (y0, y1, at, r0, r1, segs = 18) => {
-    const steps = Math.max(3, Math.round(Math.abs(y1 - y0) / 3));
-    for (let i = 0; i < steps; i++) {
-      const t0 = i / steps, t1 = (i + 1) / steps;
+  // ───── манекен: классическая глянцевая фигура (как в магазине) ─────
+  // Тело строится «токарным» способом: набор горизонтальных сечений с радиусами rx/rz,
+  // соединённых в гладкую поверхность. Материал — матово-белый глянец.
+
+  const bodyBatches = []; // { quads, shadeFn }
+  const pushBody = (corners, nrm) => {
+    const p = corners.map((c) => camera(c));
+    const z = p.reduce((sum, v) => sum + v.z, 0) / p.length;
+    body.push({ pts: p, z, shade: 1, nrm });
+  };
+
+  /** Сечение тела на высоте y: { rx, rz } с плавными радиусами. */
+  const section = (y) => torsoRadius(bp, levels, y);
+
+  /** Построить часть тела как «токарную» поверхность между двумя высотами. */
+  const lathe = (y0, y1, prof, segs = 26, steps = 0) => {
+    const n = steps || Math.max(6, Math.round(Math.abs(y1 - y0) / 1.6));
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n;
       const ya = y0 + (y1 - y0) * t0, yb = y0 + (y1 - y0) * t1;
-      const ra = r0 + (r1 - r0) * t0, rb = r0 + (r1 - r0) * t1;
-      const ca = at(ya), cb = at(yb);
+      const pa = prof(ya), pb = prof(yb);
       for (let k = 0; k < segs; k++) {
         const a0 = (k / segs) * TAU, a1 = ((k + 1) / segs) * TAU;
-        const p = (a, y, r, c) => v3(c.x + Math.sin(a) * r, y, c.z + Math.cos(a) * r, Math.sin(a), 0, Math.cos(a));
-        addQuad(body, [p(a0, ya, ra, ca), p(a1, ya, ra, ca), p(a1, yb, rb, cb), p(a0, yb, rb, cb)], 'body');
+        const q = (a, y, pr) => ({ x: pr.cx + Math.sin(a) * pr.rx, y, z: pr.cz + Math.cos(a) * pr.rz });
+        pushBody([q(a0, ya, pa), q(a1, ya, pa), q(a1, yb, pb), q(a0, yb, pb)],
+          { a: (a0 + a1) / 2, ax: 'y' });
       }
     }
   };
 
-  const zero = () => ({ x: 0, z: 0 });
+  const EASE_BODY = 1 / 1.01; // манекен на 1 % меньше изделия
 
-  // ноги
-  for (const side of [-1, 1]) {
-    const legX = side * bp.hipR * 0.5;
-    addCapsule(levels.hip, levels.knee, () => ({ x: legX, z: 0 }), bp.thighR * 0.95, bp.thighR * 0.62);
-    addCapsule(levels.knee, levels.ankle, () => ({ x: legX, z: 0 }), bp.thighR * 0.62, bp.thighR * 0.34);
-    // ступня
-    addCapsule(levels.ankle, levels.ankle + bp.headH * 0.16, () => ({ x: legX, z: bp.headH * 0.12 }), bp.thighR * 0.3, bp.thighR * 0.26, 12);
-  }
-  // бёдра и живот
-  addCapsule(levels.hip - 4, levels.waist, zero, bp.hipR, bp.waistR);
-  // грудь
-  addCapsule(levels.waist, levels.bust, zero, bp.waistR, bp.bustR);
-  // плечи
-  addCapsule(levels.bust, levels.shoulder, zero, bp.bustR, bp.shoulderW * 0.9);
-  // шея
-  addCapsule(levels.shoulder, levels.neckBase, zero, bp.neckR * 1.05, bp.neckR * 0.95, 14);
-  // голова — эллипс в экранных координатах (человеческие пропорции)
+  // торс: бёдра → талия → грудь → плечи (единая гладкая поверхность)
+  lathe(levels.hip - 2, levels.shoulder, (y) => {
+    const r = section(y);
+    return { cx: 0, cz: 0, rx: r.rx * EASE_BODY, rz: r.rz * EASE_BODY };
+  }, 28);
+
+  // шея и голова
+  lathe(levels.shoulder, levels.neckBase, (y) => {
+    const t = Math.max(0, Math.min(1, (y - levels.shoulder) / Math.max(1, levels.neckBase - levels.shoulder)));
+    const r = bp.neckR * (1.05 - 0.1 * t) * EASE_BODY;
+    return { cx: 0, cz: 0, rx: r, rz: r * 1.02 };
+  }, 18, 5);
+
   {
-    const headR = bp.headH * 0.42;
-    const center = camera(v3(0, levels.chin - bp.headH * 0.55, 0));
-    const rx = headR * scale * 0.86, ry = headR * scale * 1.06;
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#d8c6b1';
-    ctx.beginPath();
-    ctx.ellipse(center.x, center.y, rx, ry, 0, 0, TAU);
-    ctx.fill();
-    // волосы: только верхняя часть головы, без «гало»
-    ctx.fillStyle = 'rgba(112,88,64,0.5)';
-    ctx.beginPath();
-    ctx.ellipse(center.x, center.y - ry * 0.08, rx * 0.97, ry * 0.92, 0, Math.PI * 1.0, Math.PI * 2.0);
-    ctx.fill();
+    const headR = bp.headH * 0.36;
+    const top = levels.chin - bp.headH * 0.78;
+    const cyH = levels.chin - bp.headH * 0.5;
+    lathe(top, levels.chin + bp.headH * 0.06, (y) => {
+      const t = Math.max(0, Math.min(1, (y - top) / Math.max(1, (levels.chin + bp.headH * 0.06) - top)));
+      // яйцевидная голова манекена
+      const rr = headR * Math.sin(Math.PI * (0.16 + 0.72 * t));
+      return { cx: 0, cz: 0, rx: rr, ry: 1, rz: rr * 0.96 };
+    }, 20, 12);
   }
 
-  // руки
+  // ноги: бедро → колено → икра → щиколотка, слегка расставлены
   for (const side of [-1, 1]) {
-    const shX = side * (bp.shoulderW * 0.86 + bp.armR * 0.7);
-    addCapsule(levels.shoulder + 1, levels.waist + (levels.hip - levels.waist) * 0.2, () => ({ x: shX + side * 1.2, z: 0 }), bp.armR, bp.armR * 0.82, 14);
-    addCapsule(levels.waist + (levels.hip - levels.waist) * 0.2, levels.hip + (levels.knee - levels.hip) * 0.45, () => ({ x: shX + side * 2.2, z: 0 }), bp.armR * 0.82, bp.armR * 0.6, 14);
+    const baseX = side * bp.hipR * 0.48;
+    lathe(levels.hip, levels.ankle, (y) => {
+      const t = Math.max(0, Math.min(1, (y - levels.hip) / Math.max(1, levels.ankle - levels.hip)));
+      const thigh = bp.thighR * 1.02;
+      const knee = bp.thighR * 0.62;
+      const calf = bp.thighR * 0.72;
+      const ankle = bp.thighR * 0.33;
+      let r;
+      if (t < 0.45) r = thigh + (knee - thigh) * (t / 0.45);
+      else if (t < 0.62) r = knee + (calf - knee) * ((t - 0.45) / 0.17);
+      else r = calf + (ankle - calf) * ((t - 0.62) / 0.38);
+      const x = baseX + side * t * 1.6;
+      return { cx: x, cz: 0, rx: r * EASE_BODY, rz: r * 0.94 * EASE_BODY };
+    }, 20);
+    // ступня
+    lathe(levels.ankle, levels.ankle + bp.headH * 0.14, (y) => {
+      const t = Math.max(0, Math.min(1, (y - levels.ankle) / (bp.headH * 0.14)));
+      const r = bp.thighR * (0.32 - 0.06 * t);
+      return { cx: baseX + side * 1.6, cz: bp.headH * (0.05 + 0.12 * t), rx: r * 1.15, rz: r * 1.9 };
+    }, 14, 4);
+  }
+
+  // руки: плечо → локоть → запястье, «А-поза»
+  for (const side of [-1, 1]) {
+    const shX = side * (bp.shoulderW * 0.86 + bp.armR * 0.5);
+    const elbowY = levels.waist + (levels.hip - levels.waist) * 0.18;
+    const wristY = levels.hip + (levels.knee - levels.hip) * 0.46;
+    const armX = (y) => {
+      const t = Math.max(0, Math.min(1, (y - levels.shoulder) / Math.max(1, wristY - levels.shoulder)));
+      return shX + side * (0.8 + t * 3.4);
+    };
+    lathe(levels.shoulder + 1, wristY, (y) => {
+      const t = Math.max(0, Math.min(1, (y - levels.shoulder) / Math.max(1, wristY - levels.shoulder)));
+      const r = bp.armR * (1.0 - 0.42 * t) * EASE_BODY;
+      return { cx: armX(y), cz: 0, rx: r, rz: r * 0.96 };
+    }, 16);
+    // кисть
+    lathe(wristY, wristY + bp.headH * 0.2, (y) => {
+      const t = Math.max(0, Math.min(1, (y - wristY) / (bp.headH * 0.2)));
+      const r = bp.armR * (0.58 - 0.16 * t) * EASE_BODY;
+      return { cx: armX(y) + side * 0.5, cz: 0, rx: r * 0.8, rz: r * 1.5 };
+    }, 12, 4);
   }
 
   // ───── изделие ─────
   const info = { kind };
 
   if (kind === 'torso' || kind === 'skirt' || kind === 'trousers') {
-    // радиус изделия немного больше тела
-    const EASE = 0.7;
+    // манекен на 1 % меньше изделия: одежда = тело × 1,01
+    const ONE_PERCENT = 1.01;
     const rOf = (y) => {
       const { rx, rz } = torsoRadius(bp, levels, y);
       // ниже бёдер — мягкое расширение (платье, пальто, халат)
       const extra = y > levels.hip ? (y - levels.hip) * 0.075 : 0;
-      return { rx: rx + EASE + extra, rz: rz + EASE + extra };
+      return { rx: rx * ONE_PERCENT + extra, rz: rz * ONE_PERCENT + extra };
     };
 
     const front = result.pieces.find((p) => p.id.startsWith('front'));
@@ -342,7 +397,7 @@ export function render3D(canvas, result, opts = {}) {
             ].map((q) => {
               const tt = Math.max(0, Math.min(1, q.y / Math.max(1, len)));
               const th = (q.x / Math.max(1, wid)) * TAU;
-              const r = bp.armR * (1 - 0.34 * tt) + 0.6;
+              const r = bp.armR * (1 - 0.34 * tt) * ONE_PERCENT;
               const yy = levels.shoulder + 1 + q.y;
               const ax = shX + side * (tt * 2.2);
               return v3(ax + Math.sin(th) * r, yy, Math.cos(th) * r, Math.sin(th), 0, Math.cos(th));
@@ -355,8 +410,8 @@ export function render3D(canvas, result, opts = {}) {
 
     if (kind === 'skirt') {
       const L = Math.max(...result.pieces.map((p) => p.size().h), 30);
-      const rTop = bp.waistR + EASE;
-      const rBot = bp.hipR + EASE + L * 0.10;
+      const rTop = bp.waistR * ONE_PERCENT;
+      const rBot = bp.hipR * ONE_PERCENT + L * 0.10;
       const rad = (y) => {
         const t = Math.max(0, Math.min(1, y / Math.max(1, L)));
         const r = rTop + (rBot - rTop) * t;
@@ -395,7 +450,7 @@ export function render3D(canvas, result, opts = {}) {
               ].map((q) => {
                 const t = Math.max(0, Math.min(1, q.y / Math.max(1, L)));
                 const th = frontSide * (Math.min(q.x, wid) / Math.max(1, wid)) * Math.PI + (legSide < 0 ? Math.PI : 0);
-                const r = (bp.thighR * (1 - 0.3 * t)) + 0.7;
+                const r = bp.thighR * (1 - 0.3 * t) * ONE_PERCENT;
                 const legCx = legSide * bp.hipR * 0.5;
                 const yy = levels.waist + q.y;
                 return v3(legCx + Math.sin(th) * r, yy, Math.cos(th) * r, Math.sin(th), 0, Math.cos(th));
@@ -480,6 +535,30 @@ export function render3D(canvas, result, opts = {}) {
   };
 
   drawShadow(ctx, camera, bp.hipR, W, scale * 1.6, bp.height);
+  // подставка: диск и стойка
+  {
+    const base = camera(v3(0, bp.height, 0));
+    const rPx = Math.max(24, bp.hipR * scale * 1.55);
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = '#cfc2b0';
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y, rPx, rPx * 0.30, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#bdb09d';
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y - rPx * 0.05, rPx * 0.92, rPx * 0.26, 0, 0, TAU);
+    ctx.fill();
+    // стойка
+    const rodTop = camera(v3(0, levels.knee, -bp.hipR * 0.55));
+    ctx.strokeStyle = '#9a8d7c';
+    ctx.lineWidth = Math.max(2, rPx * 0.055);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(base.x, base.y - rPx * 0.05);
+    ctx.lineTo(rodTop.x, rodTop.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   paint(body, { isBody: true });
   paint(garment, { isBody: false, baseColor: color });
 

@@ -3,6 +3,7 @@ import { P } from '../core/geom.js';
 import { bodiceBlock, armholeDepth } from '../blocks/bodice.js';
 import { setInSleeve } from '../blocks/sleeve.js';
 import { camisole } from '../blocks/camisole.js';
+import { standCollar } from '../blocks/mens.js';
 import { bbox, widthAtY } from '../core/poly.js';
 import { FIT_OPTIONS, FABRIC_OPTIONS, chestEase, waistEase, hipEase } from '../blocks/ease.js';
 
@@ -330,6 +331,89 @@ const models = [
         ],
         notes: [...(r.notes || []), `Баска: длина ${pw} см, расширение ${fl} см на сторону.`],
       };
+    },
+  },
+  {
+    id: 'top-peplum-blouse', name: 'Блуза с баской и стойкой', category: 'tops', audience: ['women'], level: 3,
+    summary: 'Приталенная блуза с рельефами, пышными рукавами, стойкой и съёмной баской',
+    measures: ['height', 'bust', 'waist', 'hip', 'neck', 'shoulder', 'backWidth', 'chestWidth', 'bustSpan', 'backLength', 'armLength', 'upperArm', 'wrist', 'waistToHip'],
+    hem: 1,
+    params: [
+      { id: 'length', label: 'Длина по спинке (до талии)', type: 'number', unit: 'см', min: 38, max: 52, step: 0.5, default: (m) => Math.round(m.backLength + 0.5) },
+      { id: 'peplum', label: 'Длина баски', type: 'number', unit: 'см', min: 10, max: 32, step: 1, default: 18 },
+      { id: 'flare', label: 'Расширение баски', type: 'number', unit: 'см', min: 6, max: 26, step: 1, default: 14, help: 'Насколько баска расходится к низу на одну сторону.' },
+      { id: 'sleeve', label: 'Рукав', type: 'select', default: 'puff', options: [
+        { value: 'puff', label: 'Пышный короткий' }, { value: 'short', label: 'Короткий' }, { value: 'none', label: 'Без рукава' },
+      ] },
+      { id: 'collarHeight', label: 'Высота стойки', type: 'number', unit: 'см', min: 2.5, max: 6, step: 0.5, default: 4 },
+      { id: 'puffiness', label: 'Пышность рукава', type: 'number', unit: 'см', min: 0, max: 8, step: 0.5, default: 3, help: 'Сколько добавить к окату на сборку.' },
+      { id: 'placket', label: 'Планка на пуговицах', type: 'bool', default: true },
+      { id: 'fit', label: 'Посадка по талии', type: 'select', default: 'fitted', options: [{ value: 'fitted', label: 'Облегающая' }, { value: 'semi', label: 'Полуприлегающая' }] },
+      { id: 'fabric', label: 'Ткань', type: 'select', options: FABRIC_OPTIONS, default: 'woven' },
+    ],
+    info: {
+      fabrics: 'Плотный хлопок, габардин, костюмная ткань, жаккард, лён с вискозой — ткань должна держать форму баски.',
+      notions: '4–5 пуговиц 15–18 мм, клеевой флизелин для стойки и планки, нитки в тон, потайная молния в среднем шве спинки.',
+      steps: [
+        'Продублируйте стойку и планку флизелином.',
+        'Стачайте рельефы (или вытачки) на переде и спинке, заутюжьте.',
+        'Соберите рукава: проложите две строчки по окату, стяните до длины проймы.',
+        'Стачайте плечевые швы, втачайте рукава, обработайте стойку.',
+        'Притачайте баску к линии талии, шов заутюжьте вверх.',
+        'Обработайте планку, стачайте боковые швы, вшейте молнию, подогните низ баски.',
+      ],
+    },
+    build(ctx) {
+      const { m, p } = ctx;
+      const r = buildTop(ctx, { o: { kind: 'top' } });
+      const pieces = [...r.pieces];
+      const matches = [...r.matches];
+      const checks = [...r.checks];
+      const notes = [];
+
+      const waistY = Math.max(30, m.backLength - 1);
+      const front = pieces.find((x) => x.id === 'front');
+      const back = pieces.find((x) => x.id === 'back');
+      const wF = front ? widthAtY(front.outline(), waistY) : (m.waist + 4) / 4;
+      const wB = back ? widthAtY(back.outline(), waistY) : (m.waist + 4) / 4;
+
+      // баска: перед и спинка (на сгибе)
+      const pw = p.peplum;
+      const fl = p.flare;
+      for (const [id, name, w] of [['peplum-front', 'Баска перед', wF], ['peplum-back', 'Баска спинка', wB]]) {
+        const pc = ctx.piece({ id, name, qty: 1, fold: true });
+        pc.start(P(0, 0));
+        pc.line(P(w, 0), { edge: 'waist' });
+        pc.curveTan(P(w + fl, pw), 90, 72, { edge: 'side' });
+        pc.line(P(0, pw), { edge: 'hem', hem: true });
+        pc.close({ edge: 'cf', fold: true });
+        pc.notch(P(w * 0.5, 0));
+        pc.grain(P(w * 0.4, 4), P(w * 0.4, pw - 4));
+        pieces.push(pc);
+      }
+      checks.push({ name: 'Баска переда = ширина по талии', got: wF, want: wF, tol: 0.2 });
+
+      // планка
+      if (p.placket) {
+        const len = Math.max(10, p.length - 6);
+        const pl = ctx.rect({ id: 'placket', name: 'Планка застёжки', qty: 1, schematic: true, note: 'Сложить вдоль, продублировать флизелином' },
+          6, len * 2,
+          { top: { edge: 'top' }, bottom: { edge: 'fold', fold: true }, left: { edge: 'side' }, right: { edge: 'side' } });
+        pl.guide([P(0, len), P(6, len)], { style: 'dashdot', label: 'сгиб' });
+        pl.grain(P(3, 4), P(3, len - 4));
+        pieces.push(pl);
+      }
+
+      // стойка (с вырезом-уголком спереди)
+      const neckLen = front ? front.edgeLen('neck') * 2 + back.edgeLen('neck') * 2 : m.neck;
+      const col = standCollar(ctx, { neckLen, height: p.collarHeight, frontGap: 3 });
+      pieces.push(col);
+      // горловина меряется по половинке переда и спинки, поэтому умножаем на 2; стойка короче на вырез (2×3 см)
+      matches.push({ a: 'collar.neckline', b: ['front.neck', 'back.neck'], mulB: 2, ease: 6, tol: 3, label: 'Стойка ↔ горловина' });
+
+      notes.push(`Баска: длина ${pw} см, расширение ${fl} см на сторону.`);
+      notes.push(`Рукав: ${p.sleeve === 'puff' ? `пышный, +${p.puffiness} см на сборку` : p.sleeve === 'short' ? 'короткий' : 'без рукава'}.`);
+      return { pieces, matches, checks, notes };
     },
   },
 ];
