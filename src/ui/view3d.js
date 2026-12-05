@@ -378,12 +378,16 @@ export function render3D(canvas, result, opts = {}) {
         }, garment);
       }
 
-      // рукава — вокруг руки (полный обхват)
+      // рукава: два разных типа
+      //  • втачной (высота > ширины): ширина = обхват рукава, высота = длина по руке;
+      //  • кимоно (ширина > высоты): ширина = длина рукава вдоль руки, высота = свисание.
+      // Масштаб 1:1 с выкройкой в обоих случаях.
       for (const sl of sleeves) {
         const side = /1|left/.test(sl.id) ? -1 : 1;
-        const shX = side * (bp.shoulderW * 0.86 + bp.armR * 0.7);
-        const wid = sl.size().w; // ~обхват рукава
-        const len = sl.size().h;
+        const shX = side * (bp.shoulderW * 0.86 + bp.armR * 0.55);
+        const sizeW = sl.size().w;
+        const sizeH = sl.size().h;
+        const kimono = sizeW > sizeH * 1.15;
         let pts;
         try { pts = sl.outline(); } catch { pts = null; }
         if (!pts) continue;
@@ -395,9 +399,22 @@ export function render3D(canvas, result, opts = {}) {
             const corners = [
               { x, y }, { x: x + step, y }, { x: x + step, y: y + step }, { x, y: y + step },
             ].map((q) => {
-              const tt = Math.max(0, Math.min(1, q.y / Math.max(1, len)));
-              const th = (q.x / Math.max(1, wid)) * TAU;
-              const r = bp.armR * (1 - 0.34 * tt) * ONE_PERCENT;
+              if (kimono) {
+                // кимоно: рукав свисает вдоль руки — длина рукава уходит ВНИЗ, ширина — НАРУЖУ.
+                // так он висит «содэ», как в настоящем кимоно, в масштабе 1:1 с выкройкой
+                const along = q.x;                       // 0…длина рукава (см, 1:1) → вниз
+                const width = q.y;                       // 0…ширина рукава (см, 1:1) → наружу
+                const yy = levels.shoulder + 1 + along;
+                const wx = shX + side * width * 0.92;
+                // мягкая округлость: панель чуть выгнута вокруг руки
+                const t = Math.min(1, width / Math.max(1, sizeH));
+                const zz = -bp.armR * 0.5 * Math.sin(Math.PI * t);
+                return v3(wx, yy, zz, Math.sin(Math.PI * t) * side, 0, Math.cos(Math.PI * t));
+              }
+              // втачной: обхват вокруг руки
+              const tt = Math.max(0, Math.min(1, q.y / Math.max(1, sizeH)));
+              const th = (q.x / Math.max(1, sizeW)) * TAU;
+              const r = bp.armR * (1 - 0.34 * tt) * 1.01;
               const yy = levels.shoulder + 1 + q.y;
               const ax = shX + side * (tt * 2.2);
               return v3(ax + Math.sin(th) * r, yy, Math.cos(th) * r, Math.sin(th), 0, Math.cos(th));
@@ -409,6 +426,12 @@ export function render3D(canvas, result, opts = {}) {
     }
 
     if (kind === 'skirt') {
+      // полотнища юбки: всё, кроме пояса/карманов
+      const panels = result.pieces.filter((pc) => !/band|belt|pocket|facing|strap|pocket-bag/i.test(pc.id));
+      const isSector = (pc) => {
+        const sz = pc.size();
+        return sz.w > bp.hipR * 1.6 && sz.h > bp.hipR * 1.6;
+      };
       const L = Math.max(...result.pieces.map((p) => p.size().h), 30);
       const rTop = bp.waistR * ONE_PERCENT;
       const rBot = bp.hipR * ONE_PERCENT + L * 0.10;
@@ -417,18 +440,63 @@ export function render3D(canvas, result, opts = {}) {
         const r = rTop + (rBot - rTop) * t;
         return { rx: r, rz: r * 0.92 };
       };
-      for (const [pc, sign] of [[front, 1], [front, -1], [back, 1], [back, -1]]) {
-        if (!pc) continue;
+      const skirtPanels = panels.length ? panels : [front, back].filter(Boolean);
+      for (const pc of skirtPanels) {
+        for (const sign of [1, -1]) {
         const wid = pc.size().w;
+        if (isSector(pc)) {
+          // юбка-солнце: деталь — сектор; радиус точки берём из расстояния до вершины сектора
+          let pts2;
+          try { pts2 = pc.outline(); } catch { continue; }
+          const b2 = bbox(pts2);
+          const step2 = Math.max(0.8, Math.min(2, Math.max(b2.w, b2.h) / 70));
+          // вершина сектора — точка с минимальным расстоянием до центра габаритов
+          const cx0 = (b2.minX + b2.maxX) / 2, cy0 = (b2.minY + b2.maxY) / 2;
+          let rMin = Infinity, rMax = 0;
+          for (const q of pts2) {
+            const d = Math.hypot(q.x - cx0, q.y - cy0);
+            rMin = Math.min(rMin, d); rMax = Math.max(rMax, d);
+          }
+          // сколько копий сектора нужно, чтобы собрать полный круг
+          const qty = Math.max(1, Math.round((pc.cuts && pc.cuts[0] && pc.cuts[0].qty) || 1));
+          // угловой размах сектора
+          let aMin = Infinity, aMax = -Infinity;
+          for (const q of pts2) {
+            const a = Math.atan2(q.y - cy0, q.x - cx0);
+            aMin = Math.min(aMin, a); aMax = Math.max(aMax, a);
+          }
+          const span = Math.max(0.2, (aMax - aMin));
+          for (let copy = 0; copy < qty; copy++) {
+            const off = copy * span;
+            for (let y = b2.minY; y < b2.maxY; y += step2) {
+              for (let x = b2.minX; x < b2.maxX; x += step2) {
+                if (!pointInPoly(x + step2 / 2, y + step2 / 2, pts2)) continue;
+                const corners = [
+                  { x, y }, { x: x + step2, y }, { x: x + step2, y: y + step2 }, { x, y: y + step2 },
+                ].map((q) => {
+                  const d = Math.max(rMin, Math.min(rMax, Math.hypot(q.x - cx0, q.y - cy0)));
+                  const t = (d - rMin) / Math.max(0.001, rMax - rMin);   // 0 — талия, 1 — подол
+                  const R = rTop + (rBot - rTop) * t;
+                  const ang = Math.atan2(q.y - cy0, q.x - cx0) + off;    // угол сектора + смещение копии
+                  const yy = levels.waist + L * t;                        // высота = доля длины юбки
+                  return v3(Math.sin(ang) * R, yy, Math.cos(ang) * R, Math.sin(ang), 0, Math.cos(ang));
+                });
+                addQuad(garment, corners);
+              }
+            }
+          }
+          continue;
+        }
         mapPiece(pc, {
           thetaOf: (x) => {
             const t = Math.max(0, Math.min(1, x / Math.max(1, wid)));
-            if (pc === front) return { th: sign * t * (Math.PI / 2) };
-            return { th: sign * (Math.PI / 2) + sign * t * (Math.PI / 2) };
+            if (sign > 0) return { th: t * (Math.PI / 2) };
+            return { th: -(Math.PI / 2) - t * (Math.PI / 2) };
           },
           radiusOf: rad,
           yOf: (y) => levels.waist + y,
         }, garment);
+        }
       }
     }
 
@@ -498,6 +566,11 @@ export function render3D(canvas, result, opts = {}) {
   }
 
   // ───── отрисовка: сначала тело, затем изделие ─────
+  // фото-режим: тело как у живого человека (кожа, волосы, лёгкая тень на лице)
+  const photo = !!opts.photo;
+  const skin = photo ? '#e8c3a3' : '#d8c6b1';
+  const skinDark = photo ? '#d2a986' : '#c9b7a3';
+
   const paint = (buf, { baseColor, isBody }) => {
     buf.sort((a, b) => a.z - b.z);
     for (const q of buf) {
@@ -505,7 +578,14 @@ export function render3D(canvas, result, opts = {}) {
       const sh = q.shade;
       if (isBody) {
         ctx.globalAlpha = 1;
-        ctx.fillStyle = `rgb(${Math.round(214 * sh)},${Math.round(197 * sh)},${Math.round(176 * sh)})`;
+        // кожа: кремовый тон с затенением по нормали
+        const base = photo ? [232, 195, 163] : [216, 198, 177];
+        const dark = photo ? [206, 165, 133] : [198, 181, 163];
+        const mix = Math.max(0, Math.min(1, (sh - 0.8) / 0.6));
+        const r = dark[0] + (base[0] - dark[0]) * mix;
+        const g = dark[1] + (base[1] - dark[1]) * mix;
+        const b = dark[2] + (base[2] - dark[2]) * mix;
+        ctx.fillStyle = `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
       } else {
         ctx.globalAlpha = opacity;
         ctx.fillStyle = pattern || color;
