@@ -11,7 +11,7 @@ import {
 } from '../measures/catalog.js';
 import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
-import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_CREDITS } from './photos.js';
+import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_IMAGES, PHOTO_CREDITS } from './photos.js';
 import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
 import { NOTIONS, TOOLS } from '../kb/notions.js';
 import { SEAMS, SEAM_GROUPS } from '../kb/seams.js';
@@ -1110,10 +1110,11 @@ function renderPhotoTab() {
   const byCat = CATEGORY_PHOTOS[currentModel.category];
   const sample = own || byCat;
   const isOwn = !!own;
+  const sampleUrl = sample ? (PHOTO_IMAGES[sample.image] || sample.dataUrl || '') : '';
   stage.innerHTML = '';
   if (sample) {
     const img = el('img');
-    img.src = sample.dataUrl;             // встроенное фото, интернет не нужен
+    img.src = sampleUrl;                  // встроенное фото, интернет не нужен
     img.alt = sample.title;
     const cap = el('div', 'photo-caption');
     cap.innerHTML = '<b>' + escapeHtml(sample.title) + '</b>' +
