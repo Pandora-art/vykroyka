@@ -68,7 +68,16 @@ export function parseArgs(argv = process.argv.slice(2)) {
 }
 
 // ───────────────────────── Пути ─────────────────────────
-export const readPkg = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+/** Единый источник версии — файл VERSION в корне проекта; package.json подтягивается к нему. */
+export const readVersion = () => {
+  try { return fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim() || null; } catch { return null; }
+};
+export const readPkg = () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const v = readVersion();
+  if (v) pkg.version = v;
+  return pkg;
+};
 
 /** Папки вывода. `outBase` — база (по умолчанию корень проекта): dist/, release/, .cache/build/ лежат под ней. */
 export function layout(outBase) {

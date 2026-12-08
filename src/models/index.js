@@ -15,6 +15,7 @@ import toolbelts from './toolbelts.js';
 import accessories from './accessories.js';
 import toys from './toys.js';
 import pets from './pets.js';
+import newModels from './new-models.js';
 
 export default [
   ...skirts,
@@ -33,4 +34,5 @@ export default [
   ...leather,
   ...toys,
   ...pets,
+  ...newModels,
 ];

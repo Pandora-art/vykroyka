@@ -94,6 +94,26 @@ main.layout { flex-direction: row; }
 /* ───── вкладка «Фото»: реальные фотографии ───── */
 .photo-stage { padding: 16px 18px 8px; display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .photo-stage img { max-height: 460px; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #fff; }
+.photo-main { border-radius: 12px; padding: 8px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #fff; max-width: 100%; }
+.photo-main img { cursor: zoom-in; display: block; border: 0; box-shadow: none; }
+.photo-thumbs { display: flex; gap: 8px; flex-wrap: wrap; max-width: 260px; }
+.photo-thumb { padding: 0; border: 2px solid transparent; border-radius: 10px; background: #fff; cursor: pointer; overflow: hidden; line-height: 0; }
+.photo-thumb img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); box-shadow: none; max-height: none; }
+.photo-thumb.active { border-color: var(--accent); }
+.photo-thumb:hover { border-color: var(--line-2); }
+.photo-bgs { display: flex; align-items: center; gap: 6px; width: 100%; }
+.photo-bgs-label { font-size: 12.5px; color: var(--ink-3); }
+.photo-bg { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.photo-bg.active { border-color: var(--accent); }
+.photo-match { font-size: 12px; }
+.photo-match.exact { color: #2f7a4b; }
+.photo-match.similar, .photo-match.category { color: #a9741f; }
+.photo-credit { font-size: 11.5px; color: var(--ink-3); opacity: .85; }
+.photo-hint { font-size: 11.5px; color: var(--ink-3); opacity: .8; }
+.photo-full { position: fixed; inset: 0; z-index: 60; background: rgba(20, 16, 12, .86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; cursor: zoom-out; }
+.photo-full img { max-width: min(1100px, 94vw); max-height: 82vh; border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
+.photo-full-cap { color: #f3ede5; font-size: 13px; text-align: center; max-width: 900px; line-height: 1.6; }
+.photo-full-cap .photo-credit { color: #cbc0b2; }
 .photo-empty { font-size: 13.5px; color: var(--ink-3); background: #fff; border: 1px dashed var(--line-2); border-radius: 12px; padding: 18px 20px; max-width: 520px; line-height: 1.5; }
 .photo-caption { font-size: 12.5px; color: var(--ink-3); max-width: 320px; line-height: 1.55; }
 .photo-actions { padding: 8px 18px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -374,6 +394,19 @@ select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px v
   .build-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .panel { border-right: 0; border-bottom: 1px solid var(--line); max-height: 46vh; }
   .brand-text p { display: none; }
+}
+
+/* узкое окно: заголовок модели и значки не налезают друг на друга */
+.build-head { flex-wrap: wrap; }
+.build-title h2 { overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .build-head { padding: 10px 14px; gap: 10px; }
+  .build-title { flex: 1 1 100%; order: 2; }
+  .build-badges { flex-wrap: wrap; order: 3; }
+  #btn-back { order: 1; }
+  .build-head #btn-back { white-space: nowrap; }
+  .photo-stage { padding: 12px; }
+  .sidebar, #sidebar { max-width: 200px; }
 }
 
 /* печать интерфейса — не нужна, PDF формируется отдельно */

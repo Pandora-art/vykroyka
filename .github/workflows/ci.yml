@@ -23,9 +23,19 @@ jobs:
           n=$(find src electron tools -name '*.js' -o -name '*.mjs' 2>/dev/null | wc -l)
           echo "проверяю файлов: $n"
           find src electron tools -name '*.js' -o -name '*.mjs' 2>/dev/null | while read -r f; do node --check "$f" || exit 1; done
-      - name: Автотесты
+      - name: Версия (VERSION = package.json, есть запись в CHANGELOG)
+        run: node tools/sync-version.mjs --check
+      - name: Список новых моделей актуален
         run: |
-          if [ -f tests/run.mjs ]; then node tests/run.mjs; else echo "тестов пока нет — пропуск"; fi
-      - name: Сборка
-        run: |
-          if [ -f src/ui/index.html ]; then npm run build; else echo "интерфейс ещё не готов — сборка пропущена"; fi
+          node tools/gen-new-models.mjs
+          git diff --exit-code src/models/new-models.js
+      - name: Автотесты построения (все модели × размеры × параметры)
+        run: node tests/run.mjs
+      - name: Сшиваемость (замкнутость, припуски, пары швов, строгие проверки новых моделей)
+        run: node tests/sewable.mjs
+      - name: Реальная сборка (SVG, PDF 1:1, PDF на листах А4 для каждой модели)
+        run: node tests/e2e-render.mjs --quiet
+      - name: Сборка (ломается на дубликатах ключей и предупреждениях esbuild)
+        run: npm run build 2>&1 | tee build.log; ! grep -q "WARNING" build.log
+      - name: Смоук интерфейса в Chrome
+        run: node tests/smoke-ui.mjs

@@ -11,7 +11,15 @@ import {
 } from '../measures/catalog.js';
 import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
-import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_IMAGES, PHOTO_CREDITS } from './photos.js';
+import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_IMAGES, PHOTO_CREDITS, PHOTO_GALLERY } from './photos.js';
+import { NEW_IMAGES, NEW_GALLERY, NEW_CREDITS } from './photos-new.js';
+
+// фото версии 1.5.0 подключаются к общей библиотеке
+Object.assign(PHOTO_IMAGES, NEW_IMAGES);
+for (const [id, list] of Object.entries(NEW_GALLERY)) {
+  PHOTO_GALLERY[id] = list.map((p) => (p.useImage ? { ...p, image: p.useImage } : p));
+}
+const ALL_CREDITS = [...(PHOTO_CREDITS || []), ...NEW_CREDITS];
 import { FABRICS, FABRIC_GROUPS } from '../kb/fabrics.js';
 import { NOTIONS, TOOLS } from '../kb/notions.js';
 import { SEAMS, SEAM_GROUPS } from '../kb/seams.js';
@@ -38,6 +46,8 @@ const state = {
   kbTab: 'fabrics',
   kbQuery: '',
   online: { modelId: null, width: 140, piece: 100, fabric: 'cotton-linen', color: '' },
+  photoBg: 'white',   // фон на вкладке «Фото»
+  photoIdx: 0,        // выбранный снимок в галерее
   fabricWidth: 140,   // ширина ткани для расчёта расхода, см
   pieceLength: 100,   // длина отреза, если ткань продаётся кусками (0 — покупаю метражом)
 
@@ -77,6 +87,8 @@ function load() {
     if (s.online) state.online = { ...state.online, ...s.online };
     if (typeof s.withSA === 'boolean') state.withSA = s.withSA;
     if (Array.isArray(s.profiles)) state.profiles = s.profiles;
+    if (typeof s.photoBg === 'string' && /^[a-z]+$/.test(s.photoBg)) state.photoBg = s.photoBg;
+    if (Number.isFinite(s.photoIdx)) state.photoIdx = s.photoIdx;
   } catch {
     /* повреждённые данные не мешают работе */
   }
@@ -88,6 +100,7 @@ function save() {
       sa: state.sa, hem: state.hem, withSA: state.withSA, profiles: state.profiles,
       fabricWidth: state.fabricWidth, pieceLength: state.pieceLength,
       online: state.online,
+      photoBg: state.photoBg, photoIdx: state.photoIdx,
     }));
   } catch {
     /* переполнение хранилища — не критично */
@@ -994,10 +1007,12 @@ function ozonUrl(query) {
 function renderOnline() {
   const sel = $('#on-model');
   if (!sel) return;
-  // список моделей: только «швейные» разделы
-  const models = listModels({}).filter((m) => ['clothing', 'accessories', 'leather'].includes(sectionOf(m)));
+  // список моделей: весь каталог, сгруппированный по разделам (мебель, игрушки и лежанки тоже шьются из ткани)
   if (!sel.options.length) {
-    sel.innerHTML = models.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+    sel.innerHTML = SECTIONS.map((sec) => {
+      const items = listModels({ section: sec.id }).map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('');
+      return items ? `<optgroup label="${escapeHtml(sec.name)}">${items}</optgroup>` : '';
+    }).join('');
   }
   if (state.online.modelId) sel.value = state.online.modelId;
   else state.online.modelId = sel.value;
@@ -1098,42 +1113,127 @@ function yandexPhotoUrl(model) {
   return `https://yandex.ru/images/search?text=${encodeURIComponent(parts.join(' '))}`;
 }
 
-/** Вкладка «Фото»: реальная фотография изделия (если есть) + ссылка на Яндекс.Картинки. */
+/** Фоны для просмотра фото: ткань видно и на светлом, и на тёмном. */
+const PHOTO_BACKGROUNDS = [
+  { id: 'white', label: 'Белый', css: '#ffffff' },
+  { id: 'paper', label: 'Бумага', css: '#efe9e1' },
+  { id: 'dark', label: 'Тёмный', css: '#2b2622' },
+  { id: 'check', label: 'Клетка', css: 'repeating-conic-gradient(#e7e0d6 0 25%, #f7f4ef 0 50%) 50% / 22px 22px' },
+];
+
+/** Все снимки модели: сначала свои (галерея), потом фото категории. */
+function photosForModel(model) {
+  if (!model) return { own: [], byCat: null };
+  const gallery = (PHOTO_GALLERY && PHOTO_GALLERY[model.id]) || [];
+  const own = gallery.length
+    ? gallery
+    : (PHOTO_SAMPLES[model.id] ? [{ ...PHOTO_SAMPLES[model.id], match: 'own' }] : []);
+  const byCat = PHOTO_SAMPLES[model.id] ? null : (CATEGORY_PHOTOS[model.category] || null);
+  return { own, byCat };
+}
+
+/** Подпись о совпадении: честно говорим, точное это фото или похожее изделие. */
+function matchNote(p) {
+  if (p.match === 'similar') return 'Похожее изделие — детали кроя могут отличаться';
+  if (p.match === 'own') return 'Фото этой модели';
+  if (p.match === 'category') return 'Фото изделия этой категории — своего снимка для модели пока нет';
+  if (p.match === 'exact') return 'Точное совпадение с моделью';
+  return '';
+}
+
+/** Вкладка «Фото»: галерея снимков изделия, увеличение и ссылка на Яндекс.Картинки. */
 function renderPhotoTab() {
+  if (state.photoModel !== (currentModel && currentModel.id)) {
+    state.photoModel = currentModel && currentModel.id;
+    state.photoIdx = 0;
+  }
   const stage = $('#photo-stage');
   const link = $('#photo-yandex');
   const hint = $('#photo-query-hint');
   const note = $('#photo-note');
   if (!stage || !currentModel) return;
 
-  const own = PHOTO_SAMPLES[currentModel.id];
-  const byCat = CATEGORY_PHOTOS[currentModel.category];
-  const sample = own || byCat;
-  const isOwn = !!own;
-  const sampleUrl = sample ? (PHOTO_IMAGES[sample.image] || sample.dataUrl || '') : '';
+  const { own, byCat } = photosForModel(currentModel);
+  const list = own.length ? own : (byCat ? [{ ...byCat, match: 'category' }] : []);
+  const bgId = state.photoBg || 'white';
+  const bg = PHOTO_BACKGROUNDS.find((b) => b.id === bgId) || PHOTO_BACKGROUNDS[0];
+
   stage.innerHTML = '';
-  if (sample) {
-    const img = el('img');
-    img.src = sampleUrl;                  // встроенное фото, интернет не нужен
-    img.alt = sample.title;
-    const cap = el('div', 'photo-caption');
-    cap.innerHTML = '<b>' + escapeHtml(sample.title) + '</b>' +
-      (isOwn ? '' : '<br><span style="opacity:.75">Фото изделия этой категории — своего снимка для модели пока нет.</span>') +
-      '<br>Реальное изделие из открытых источников (свободная лицензия).' +
-      '<br><span style="opacity:.7">Крой, длина и цвет у вашей модели могут отличаться — точный вид смотрите в «Выкройке» и по ссылке ниже.</span>';
-    stage.append(img, cap);
-    note.textContent = '';
-  } else {
+  if (!list.length) {
     const empty = el('div', 'photo-empty');
     empty.innerHTML = '<b>Фотографии этой модели у нас пока нет.</b><br>Откройте поиск картинок — там реальные фото таких изделий' +
       (sizeLabelForQuery() ? ` сразу на <b>${escapeHtml(sizeLabelForQuery())}</b>` : '') + '.';
     stage.append(empty);
     note.textContent = 'Можно присылать свои фото — встроим в программу.';
+  } else {
+    const idx = Math.min(state.photoIdx || 0, list.length - 1);
+    const p = list[idx];
+    const url = PHOTO_IMAGES[p.image] || p.dataUrl || '';
+    const wrap = el('div', 'photo-main');
+    wrap.style.background = bg.css;
+    const img = el('img');
+    img.src = url;
+    img.alt = p.title || currentModel.name;
+    img.title = 'Нажмите, чтобы увеличить';
+    img.onclick = () => openPhotoFull(url, p, currentModel);
+    wrap.append(img);
+    const cap = el('div', 'photo-caption');
+    cap.innerHTML = `<b>${escapeHtml(p.title || currentModel.name)}</b>` +
+      (matchNote(p) ? `<br><span class="photo-match ${p.match || ''}">${escapeHtml(matchNote(p))}</span>` : '') +
+      (p.credit ? `<br><span class="photo-credit">${escapeHtml(p.credit)}</span>` : '') +
+      '<br><span class="photo-hint">Крой, длина и цвет у вашей модели могут отличаться — точный вид смотрите в «Выкройке».</span>';
+    stage.append(wrap, cap);
+
+    if (list.length > 1) {
+      const thumbs = el('div', 'photo-thumbs');
+      list.forEach((q, i) => {
+        const t = el('button', 'photo-thumb' + (i === idx ? ' active' : ''));
+        t.type = 'button';
+        const ti = el('img');
+        ti.src = PHOTO_IMAGES[q.image] || q.dataUrl || '';
+        ti.alt = q.title || '';
+        t.append(ti);
+        t.onclick = () => { state.photoIdx = i; save(); renderPhotoTab(); };
+        thumbs.append(t);
+      });
+      stage.append(thumbs);
+    }
+
+    const bgs = el('div', 'photo-bgs');
+    bgs.innerHTML = '<span class="photo-bgs-label">Фон:</span>';
+    for (const b of PHOTO_BACKGROUNDS) {
+      const btn = el('button', 'photo-bg' + (b.id === bgId ? ' active' : ''));
+      btn.type = 'button';
+      btn.title = b.label;
+      btn.style.background = b.css;
+      btn.onclick = () => { state.photoBg = b.id; save(); renderPhotoTab(); };
+      bgs.append(btn);
+    }
+    stage.append(bgs);
+    note.innerHTML = list.length > 1 ? `<span class="hint-inline">Снимков: ${list.length}. Щёлкните по фото, чтобы увеличить.</span>` : '';
   }
 
   const url = yandexPhotoUrl(currentModel);
   link.href = url;
   hint.textContent = [String(currentModel.name), sizeLabelForQuery()].filter(Boolean).join(' · ');
+}
+
+/** Увеличение фото на весь экран. */
+function openPhotoFull(src, p, model) {
+  const box = el('div', 'photo-full');
+  const img = el('img');
+  img.src = src;
+  img.alt = p.title || model.name;
+  const cap = el('div', 'photo-full-cap');
+  cap.innerHTML = `<b>${escapeHtml(p.title || model.name)}</b>` +
+    (matchNote(p) ? ` · ${escapeHtml(matchNote(p))}` : '') +
+    (p.credit ? `<br><span class="photo-credit">${escapeHtml(p.credit)}</span>` : '');
+  box.append(img, cap);
+  box.onclick = () => box.remove();
+  document.addEventListener('keydown', function esc(e) {
+    if (e.key === 'Escape') { box.remove(); document.removeEventListener('keydown', esc); }
+  });
+  document.body.append(box);
 }
 
 // ───────────── скачивание ─────────────
@@ -1249,8 +1349,8 @@ function bindEvents() {
   };
   $('#kb-search').oninput = (e) => { state.kbQuery = e.target.value; renderKb(); };
 
-  const creditsHtml = (PHOTO_CREDITS && PHOTO_CREDITS.length)
-    ? `<p style="font-size:12px;opacity:.75"><b>Фотографии похожих изделий</b> взяты из открытых источников со свободными лицензиями:<br>${PHOTO_CREDITS.map(escapeHtml).join('<br>')}</p>`
+  const creditsHtml = (ALL_CREDITS && ALL_CREDITS.length)
+    ? `<p style="font-size:12px;opacity:.75"><b>Фотографии похожих изделий</b> взяты из открытых источников со свободными лицензиями:<br>${ALL_CREDITS.map(escapeHtml).join('<br>')}</p>`
     : '';
   $('#btn-about').onclick = () => modal('О программе', `
     <p><b>Выкройка</b> — бесплатная программа для построения выкроек по вашим меркам.</p>

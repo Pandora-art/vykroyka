@@ -1,0 +1,26 @@
+{
+ "shorts-bermuda-women": {
+  "image": "girls_shorts",
+  "title": "Шорты (близкий крой — своего снимка бермуд нет)"
+ },
+ "dress-polo": {
+  "image": "dress_tshirt",
+  "title": "Платье-футболка (близкий крой — снимка платья-поло нет)"
+ },
+ "mens-shirt-camp": {
+  "image": "mens_shirt_short",
+  "title": "Мужская рубашка с коротким рукавом (близкий крой)"
+ },
+ "skirt-tulip": {
+  "image": "skirt_circle_half",
+  "title": "Юбка со сборкой по подолу (близкий силуэт — снимка тюльпана нет)"
+ },
+ "knit-hoodie-women": {
+  "image": "g_mens_hoodie_1",
+  "title": "Худи с капюшоном и карманом-кенгуру (крой унисекс, фото мужского)"
+ },
+ "knit-sweatshirt-women": {
+  "image": "g_mens_sweatshirt_1",
+  "title": "Свитшот (крой унисекс, фото мужского)"
+ }
+}

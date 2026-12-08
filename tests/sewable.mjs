@@ -19,7 +19,13 @@ import { testSizes } from '../src/measures/catalog.js';
 const errors = [];
 const warns = [];
 const E = (model, size, msg) => errors.push({ model: model.id, size, msg });
-const W = (model, size, msg) => warns.push({ model: model.id, size, msg });
+// Строгий режим: модели версии 1.5.0 и новее (поле since) обязаны иметь дольник и надсечки —
+// для них эти замечания считаются ОШИБКАМИ. (Срезы горловины/проймы с обтачкой могут не иметь пары — это предупреждение.) Для старых моделей остаются предупреждениями.
+const strictModel = (model) => !!model.since && model.since >= '1.5.0';
+const W = (model, size, msg, strict = false) => {
+  if (strict && strictModel(model)) errors.push({ model: model.id, size, msg: `[строго] ${msg}` });
+  else warns.push({ model: model.id, size, msg });
+};
 
 let builds = 0;
 const models = allModels();
@@ -62,9 +68,9 @@ for (const model of models) {
         if (hasFold && !cutFold) W(model, sz.name, `${pc.name}: есть линия сгиба (полоса складывается вдоль)`);
 
         // предупреждения
-        if (!pc.grainLine) W(model, sz.name, `${pc.name}: нет дольника`);
+        if (!pc.grainLine) W(model, sz.name, `${pc.name}: нет дольника`, true);
         if (Math.max(size.w, size.h) > 30 && !pc.notches.length && !pc.schematic) {
-          W(model, sz.name, `${pc.name}: нет надсечек`);
+          W(model, sz.name, `${pc.name}: нет надсечек`, true);
         }
       }
 

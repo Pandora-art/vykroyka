@@ -225,8 +225,9 @@ export function tote(ctx, o = {}) {
   pieces.push(handle);
   return {
     pieces,
-    checks: [{ name: 'Боковина = 2 высоты + ширина', got: Math.round(W + 2 * H), want: W + 2 * H, tol: 0.01 }],
-    checks: [{ name: 'Боковина длиннее панели', got: Math.round(W + 2 * H), want: W + 2 * H, tol: 0.01 }],
+    checks: pieces.some((x) => x.id === 'gusset')
+      ? [{ name: 'Боковина = 2 высоты + ширина', got: pieces.find((x) => x.id === 'gusset').edgeLen('top'), want: W + 2 * H, tol: 0.6 }]
+      : [],
     notes: [`Готовая сумка ${W} × ${H} × ${D} см; ручки по ${Math.round(handleLen / 2)} см.`, 'Застегните дно и боковины встык, затем проложите шов по разметке.'],
   };
 }
