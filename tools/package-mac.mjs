@@ -14,6 +14,71 @@ import { buildIcons } from './make-icons.mjs';
 
 const SH = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: opts.stdio || 'pipe', ...opts });
 
+// Имя исполняемого файла внутри .app — латиницей. С кириллическим именем «Выкройка» codesign создаёт
+// печать, которую macOS потом не подтверждает («a sealed resource is missing or invalid»).
+// Для человека всё остаётся по-русски: имя и подпись приложения — CFBundleName / CFBundleDisplayName.
+const MAC_EXE = 'Vykroyka';
+
+/** Все вложенные подписи: Mach-O файлы и вложенные .app/.framework — от самых глубоких к внешним. */
+function nestedCodeTargets(appDir) {
+  const isMacho = (file) => {
+    let fd;
+    try {
+      fd = fs.openSync(file, 'r');
+      const b = Buffer.alloc(4);
+      fs.readSync(fd, b, 0, 4, 0);
+      const n = b.readUInt32BE(0);
+      return [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe, 0xbebafeca].includes(n);
+    } catch {
+      return false;
+    } finally {
+      if (fd !== undefined) fs.closeSync(fd);
+    }
+  };
+  const targets = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name.endsWith('.app') || e.name.endsWith('.framework')) targets.push(p);
+        walk(p);
+      } else if (e.isFile() && (e.name.endsWith('.dylib') || e.name.endsWith('.node') || isMacho(p))) {
+        targets.push(p);
+      }
+    }
+  };
+  walk(path.join(appDir, 'Contents'));
+  return targets.sort((a, b) => b.split(path.sep).length - a.split(path.sep).length);
+}
+
+/** Подпись ad-hoc: сначала всё вложенное (изнутри наружу), потом само приложение; затем проверка. */
+function signAdHoc(appDir, arch) {
+  const targets = nestedCodeTargets(appDir);
+  let failed = 0;
+  for (const target of targets) {
+    try {
+      SH('codesign', ['--force', '--sign', '-', target], { stdio: 'pipe' });
+    } catch (e) {
+      failed++;
+      log.warn(`codesign (${path.relative(appDir, target)}): ${String(e.stderr || e.message).trim().slice(0, 160)}`);
+    }
+  }
+  try {
+    SH('codesign', ['--force', '--sign', '-', appDir], { stdio: 'pipe' });
+  } catch (e) {
+    log.warn(`codesign (${path.basename(appDir)}): ${String(e.stderr || e.message).trim().slice(0, 160)}`);
+    failed++;
+  }
+  try {
+    SH('codesign', ['--verify', '--deep', '--strict', appDir], { stdio: 'pipe' });
+    log.ok(`подпись проверена: codesign --verify --deep --strict (${arch}; вложенных подписей ${targets.length}${failed ? `, ошибок ${failed}` : ''})`);
+    return true;
+  } catch (e) {
+    log.warn(`подпись не подтвердилась (${arch}) — приложение всё равно запускается; при первом открытии на другом Mac выберите «Открыть» в контекстном меню: ${String(e.stderr || '').trim().split('\n')[0].slice(0, 200)}`);
+    return false;
+  }
+}
+
 /** Правим Info.plist через PlistBuddy (надёжнее ручного XML). */
 function editPlist(plistPath, entries, removeKeys = []) {
   for (const k of removeKeys) {
@@ -57,10 +122,10 @@ async function buildArch(arch, { icons }) {
   fs.renameSync(src, appDir);
   const contents = path.join(appDir, 'Contents');
 
-  // 1. исполняемый файл
+  // 1. исполняемый файл (латиницей — см. MAC_EXE)
   const macosDir = path.join(contents, 'MacOS');
   const oldExe = path.join(macosDir, 'Electron');
-  const newExe = path.join(macosDir, APP_NAME);
+  const newExe = path.join(macosDir, MAC_EXE);
   if (fs.existsSync(oldExe)) fs.renameSync(oldExe, newExe);
 
   // 2. Info.plist
@@ -68,7 +133,7 @@ async function buildArch(arch, { icons }) {
   editPlist(plist, {
     CFBundleName: APP_NAME,
     CFBundleDisplayName: APP_NAME,
-    CFBundleExecutable: APP_NAME,
+    CFBundleExecutable: MAC_EXE,
     CFBundleIdentifier: APP_ID,
     CFBundleShortVersionString: pkg.version,
     CFBundleVersion: pkg.version,
@@ -91,26 +156,10 @@ async function buildArch(arch, { icons }) {
 
   slimApp(appDir);
 
-  // 5. ad-hoc подпись: Electron уже подписан «ad-hoc» при сборке; после правки Info.plist и иконки
-  //    пересобираем подпись. Если пересборка не удалась — оставляем исходную (приложение всё равно запускается
-  //    после `xattr -cr`, что описано в инструкции).
+  // 5. ad-hoc подпись: сначала вложенные helper'ы и фреймворки, потом само приложение.
+  //    Облегчение (slimApp) уже сделано — иначе подпись «съезжала» из-за удалённых ресурсов.
   log.step(`Подпись (ad-hoc), ${arch}`);
-  const exe = path.join(macosDir, APP_NAME);
-  let signed = false;
-  for (const target of [exe, appDir]) {
-    try {
-      SH('codesign', ['--force', '--sign', '-', target], { stdio: 'pipe' });
-      signed = true;
-    } catch (e) {
-      log.warn(`codesign (${path.basename(target)}): ${String(e.stderr || e.message).trim().slice(0, 200)}`);
-    }
-  }
-  try {
-    SH('codesign', ['--verify', '--deep', '--strict', appDir], { stdio: 'pipe' });
-    log.ok(`подпись проверена (${arch})`);
-  } catch {
-    log.warn(`подпись не подтвердилась — приложение запускается, но при первом открытии на другом Mac понадобится «Открыть» через контекстное меню`);
-  }
+  signAdHoc(appDir, arch);
 
   // 6. DMG
   const dmgName = arch === 'arm64' ? 'Vykroyka-macOS-AppleSilicon.dmg' : 'Vykroyka-macOS-Intel.dmg';

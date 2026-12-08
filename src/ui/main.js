@@ -11,11 +11,10 @@ import {
 } from '../measures/catalog.js';
 import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
-import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_IMAGES, PHOTO_CREDITS, PHOTO_GALLERY } from './photos.js';
-import { NEW_IMAGES, NEW_GALLERY, NEW_CREDITS } from './photos-new.js';
+import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_CREDITS, PHOTO_GALLERY } from './photos.js';
+import { NEW_GALLERY, NEW_CREDITS } from './photos-new.js';
 
-// фото версии 1.5.0 подключаются к общей библиотеке
-Object.assign(PHOTO_IMAGES, NEW_IMAGES);
+// галереи новых моделей добавляются к общей библиотеке описаний
 for (const [id, list] of Object.entries(NEW_GALLERY)) {
   PHOTO_GALLERY[id] = list.map((p) => (p.useImage ? { ...p, image: p.useImage } : p));
 }
@@ -958,7 +957,7 @@ function renderKb() {
         const card = el('div', 'kb-card kb-card-foot');
         const img = el('img', 'kb-foot-img');
         img.alt = ft.name;
-        img.src = (ft.photo && FEET_PHOTOS[ft.photo]) || footSvg(ft.scheme, 'схема');
+        img.src = (ft.photo && FEET_PHOTOS[ft.photo]) ? photoSrc(FEET_PHOTOS[ft.photo]) : footSvg(ft.scheme, 'схема');
         const body = el('div', 'kb-foot-body');
         body.innerHTML = `
           <div class="kb-group">${escapeHtml(g.name)}</div>
@@ -1141,6 +1140,29 @@ function matchNote(p) {
   return '';
 }
 
+// ───────────── фото: файлы photos/<ключ>.webp ─────────────
+// Снимки не встроены в страницу: приложение читает их из папки photos/ рядом с index.html,
+// только когда открыта вкладка «Фото». В одностраничной сборке для браузера (dist/browser.html)
+// те же снимки встроены в window.__PHOTO_DATA__ — программа везде работает без интернета.
+const PHOTO_DIR = 'photos/';
+const INLINE_PHOTOS = (typeof window !== 'undefined' && window.__PHOTO_DATA__) || null;
+
+/** Адрес снимка по ключу: photos/<ключ>.webp или встроенный data:-адрес. */
+function photoSrc(key) {
+  if (!key) return '';
+  if (INLINE_PHOTOS && INLINE_PHOTOS[key]) return INLINE_PHOTOS[key];
+  return PHOTO_DIR + key + '.webp';
+}
+
+/** Заглушка, если файла снимка нет или он не открылся. */
+function photoMissingNote(model, p) {
+  const box = el('div', 'photo-empty');
+  box.innerHTML = '<b>Снимок не открылся.</b><br>Проверьте папку «photos» рядом с программой' +
+    (p && p.image ? `: файл <b>${escapeHtml(p.image)}.webp</b>` : '') + '.';
+  box.dataset.photoMissing = '1';
+  return box;
+}
+
 /** Вкладка «Фото»: галерея снимков изделия, увеличение и ссылка на Яндекс.Картинки. */
 function renderPhotoTab() {
   if (state.photoModel !== (currentModel && currentModel.id)) {
@@ -1168,14 +1190,17 @@ function renderPhotoTab() {
   } else {
     const idx = Math.min(state.photoIdx || 0, list.length - 1);
     const p = list[idx];
-    const url = PHOTO_IMAGES[p.image] || p.dataUrl || '';
+    const url = photoSrc(p.image);
     const wrap = el('div', 'photo-main');
     wrap.style.background = bg.css;
     const img = el('img');
-    img.src = url;
     img.alt = p.title || currentModel.name;
     img.title = 'Нажмите, чтобы увеличить';
+    img.onload = () => img.classList.remove('loading');
+    img.onerror = () => { img.remove(); wrap.remove(); stage.prepend(photoMissingNote(currentModel, p)); };
     img.onclick = () => openPhotoFull(url, p, currentModel);
+    img.classList.add('loading');
+    img.src = url;
     wrap.append(img);
     const cap = el('div', 'photo-caption');
     cap.innerHTML = `<b>${escapeHtml(p.title || currentModel.name)}</b>` +
@@ -1190,7 +1215,7 @@ function renderPhotoTab() {
         const t = el('button', 'photo-thumb' + (i === idx ? ' active' : ''));
         t.type = 'button';
         const ti = el('img');
-        ti.src = PHOTO_IMAGES[q.image] || q.dataUrl || '';
+        ti.src = photoSrc(q.image);
         ti.alt = q.title || '';
         t.append(ti);
         t.onclick = () => { state.photoIdx = i; save(); renderPhotoTab(); };

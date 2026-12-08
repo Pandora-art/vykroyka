@@ -8,7 +8,7 @@
 //   Vykroyka-macOS-AppleSilicon.dmg   — для установки на Mac (перетащить в «Программы»)
 //   Vykroyka-macOS-Intel.dmg          — то же для Intel
 //   Vykroyka-Windows-x64.zip          — для Windows (распаковать и запустить Vykroyka.exe)
-//   Vykroyka-Browser.html             — один файл для любого браузера (работает офлайн, без установки)
+//   Vykroyka-Browser.html             — один файл для любого браузера (снимки внутри, работает офлайн)
 //   ЧИТАЙ-МЕНЯ.txt                    — короткая инструкция для человека
 
 import fs from 'node:fs';
@@ -161,8 +161,10 @@ export async function release({ mac = true, win = true, quiet = false } = {}) {
   }
 
   log.step('5/5 HTML для браузера и инструкции');
-  const htmlSrc = L.distHtml;
-  if (!fs.existsSync(htmlSrc)) throw new Error('Нет dist/index.html — сборка интерфейса не удалась');
+  // Для браузера — отдельная сборка dist/browser.html: снимки встроены, файл самодостаточный
+  // (dist/index.html читает снимки из папки photos/ и без неё работать не будет).
+  const htmlSrc = L.distBrowser;
+  if (!fs.existsSync(htmlSrc)) throw new Error('Нет dist/browser.html — сборка интерфейса не удалась');
   const browser = path.join(L.release, 'Vykroyka-Browser.html');
   fs.copyFileSync(htmlSrc, browser);
   fs.writeFileSync(path.join(L.release, 'ЧИТАЙ-МЕНЯ.txt'), '\ufeff' + README_TEXT, 'utf8');

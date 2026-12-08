@@ -95,7 +95,8 @@ main.layout { flex-direction: row; }
 .photo-stage { padding: 16px 18px 8px; display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .photo-stage img { max-height: 460px; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #fff; }
 .photo-main { border-radius: 12px; padding: 8px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #fff; max-width: 100%; }
-.photo-main img { cursor: zoom-in; display: block; border: 0; box-shadow: none; }
+.photo-main img { cursor: zoom-in; display: block; border: 0; box-shadow: none; transition: opacity .15s ease; }
+.photo-main img.loading { opacity: 0; }  /* снимок читается из файла photos/ при открытии вкладки */
 .photo-thumbs { display: flex; gap: 8px; flex-wrap: wrap; max-width: 260px; }
 .photo-thumb { padding: 0; border: 2px solid transparent; border-radius: 10px; background: #fff; cursor: pointer; overflow: hidden; line-height: 0; }
 .photo-thumb img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); box-shadow: none; max-height: none; }

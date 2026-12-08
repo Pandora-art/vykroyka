@@ -176,8 +176,13 @@ estimateFabric(result, { fabricWidth = 140, withSA }) → { lengthCm, text }    
 
 ## 7. Интерфейс и приложения — контракт
 
-* Вход интерфейса: `src/ui/index.html` + `style.css` + `main.js` (ES-модули, импортируют `../all-models.js`, `../registry.js`, `../output/index.js`). `node tools/build.mjs` собирает **один** файл `dist/index.html`
-  (esbuild, IIFE, всё встроено: стили, скрипты, данные шрифта, иконки; никаких внешних ссылок и шрифтов).
+* Вход интерфейса: `src/ui/index.html` + `style.css` + `main.js` (ES-модули, импортируют `../all-models.js`, `../registry.js`, `../output/index.js`). `node tools/build.mjs` собирает:
+  * `dist/index.html` — один файл (esbuild, IIFE: стили, скрипты, данные шрифта, иконки; никаких внешних ссылок и шрифтов);
+  * `dist/photos/` — снимки изделий и лапок отдельными файлами WebP; ключ снимка = имя файла без `.webp`, адрес строит интерфейс (`photos/<ключ>.webp`).
+    Снимок читается только при открытии вкладки «Фото» — поэтому `index.html` весит ≈1,1 МБ, а не 9,6 МБ (бюджет — `tests/size-budget.mjs`);
+  * `dist/browser.html` — тот же интерфейс для браузера: снимки встроены в `window.__PHOTO_DATA__`, файл самодостаточный (`Vykroyka-Browser.html`);
+  * `dist/app/` — приложение Electron (`index.html` + `photos/`, всё это уходит в `app.asar`).
+  Снимки хранятся в `assets/photos/` (≤ 80 КБ каждый, WebP). Новые фото добавляет `python3 tools/import-new-photos.py`.
 * Сохранение файлов: интерфейс вызывает `window.vykroyka?.saveFile({ name, bytes, mime })` → `Promise<{ saved, path? }>`; без Electron — обычное скачивание через Blob + `<a download>`.
   Электрон показывает системный диалог «Сохранить как…», после сохранения — кнопка «Показать в папке» (`window.vykroyka.showInFolder(path)`).
 * Данные интерфейса (последняя модель, мерки, профили «Мои мерки») — в `localStorage`.

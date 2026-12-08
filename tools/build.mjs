@@ -3,8 +3,10 @@
 //
 //   node tools/build.mjs [--ui=папка] [--out=папка]
 //
-//   src/ui/index.html + style.css + main.js (ES-модули)  →  dist/index.html   (ОДИН файл: стили, скрипты, данные, иконки — всё внутри)
-//                                                          →  dist/app/        (папка приложения Electron: main.js, preload.js, package.json, index.html)
+//   src/ui/index.html + style.css + main.js (ES-модули)  →  dist/index.html    (ОДИН файл: стили, скрипты, данные, иконки — всё внутри, кроме снимков)
+//                                                          →  dist/photos/      (снимки изделий в WebP; читаются при открытии вкладки «Фото»)
+//                                                          →  dist/browser.html (тот же интерфейс, но снимки встроены: один файл для любого браузера)
+//                                                          →  dist/app/         (папка приложения Electron: main.js, preload.js, package.json, index.html, photos)
 //
 // Что делает:
 //   • esbuild собирает main.js в IIFE (minify, цели chrome110 / safari16), подключённые из CSS и JS картинки/шрифты кладёт внутрь файла;
@@ -18,6 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import { ROOT, BuildError, color, layout, log, parseArgs, readPkg, rel, runMain, isMain, fmtSize, safeRemove, APP_NAME, APP_TITLE } from './pack-common.mjs';
 
@@ -172,6 +175,73 @@ async function transformHtml(html, handler) {
 
 const escapeScript = (code) => code.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 const escapeStyle = (css) => css.replace(/<\/(style)/gi, '<\\/$1');
+
+// ───────────────────────── Снимки (WebP) ─────────────────────────
+/** Проверяет, что каждый ключ снимка из описаний есть файлом в assets/photos. */
+async function checkPhotoRefs(photosDir, say) {
+  const load = (relPath) => import(pathToFileURL(path.join(ROOT, relPath)).href);
+  const [photos, fresh, feet] = await Promise.all([load('src/ui/photos.js'), load('src/ui/photos-new.js'), load('src/kb/feet-photos.js')]);
+  const refs = new Set();
+  const add = (p) => {
+    for (const q of Array.isArray(p) ? p : [p]) {
+      const key = typeof q === 'string' ? q : q && (q.image || q.useImage);
+      if (key) refs.add(key);
+    }
+  };
+  for (const obj of [photos.PHOTO_SAMPLES, photos.CATEGORY_PHOTOS, photos.PHOTO_GALLERY, fresh.NEW_GALLERY, feet.FEET_PHOTOS]) {
+    Object.values(obj || {}).forEach(add);
+  }
+  const missing = [...refs].filter((k) => !fs.existsSync(path.join(photosDir, `${k}.webp`)));
+  if (missing.length) throw new BuildError(`Нет файлов снимков для моделей: ${missing.join(', ')}\n  Положите файлы WebP в ${rel(photosDir)} (ключ = имя файла без .webp).`);
+  say.info(`снимков в описаниях: ${refs.size}`);
+  return refs;
+}
+
+/** Копирует assets/photos → dist/photos (и dist/app/photos) и проверяет, что это настоящие WebP. */
+async function copyPhotos(L, say) {
+  const src = L.photos;
+  if (!fs.existsSync(src)) throw new BuildError(`Нет папки снимков ${rel(src)} — выполните node tools/photos-migrate.mjs (переход 1.5.0 → 1.5.1)`);
+  const files = fs.readdirSync(src).filter((f) => f.endsWith('.webp')).sort();
+  if (!files.length) throw new BuildError(`В ${rel(src)} нет файлов .webp`);
+  await checkPhotoRefs(src, say);
+  fs.rmSync(L.distPhotos, { recursive: true, force: true });
+  fs.mkdirSync(L.distPhotos, { recursive: true });
+  let bytes = 0;
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(src, f));
+    if (buf.subarray(0, 4).toString('latin1') !== 'RIFF' || buf.subarray(8, 12).toString('latin1') !== 'WEBP') {
+      throw new BuildError(`Не WebP: ${rel(path.join(src, f))}`);
+    }
+    fs.writeFileSync(path.join(L.distPhotos, f), buf);
+    bytes += buf.length;
+  }
+  say.ok(`${rel(L.distPhotos)}/ — ${files.length} снимков WebP (${fmtSize(bytes)})`);
+  return { files, bytes };
+}
+
+/** Снимки внутрь приложения Electron (dist/app/photos → в архив app.asar). */
+function copyPhotosToApp(L, photos, say) {
+  const dest = path.join(L.distApp, 'photos');
+  fs.rmSync(dest, { recursive: true, force: true });
+  fs.mkdirSync(dest, { recursive: true });
+  for (const f of photos.files) fs.copyFileSync(path.join(L.distPhotos, f), path.join(dest, f));
+  say.ok(`${rel(dest)}/ — ${photos.files.length} снимков (входят в архив приложения)`);
+}
+
+/** dist/browser.html: тот же интерфейс, но снимки встроены (один файл, работает из любой папки без photos/). */
+function buildBrowserFile(html, L, photos, say) {
+  const data = {};
+  for (const f of photos.files) {
+    data[f.slice(0, -5)] = `data:image/webp;base64,${fs.readFileSync(path.join(L.photos, f)).toString('base64')}`;
+  }
+  const script = `<script>window.__PHOTO_DATA__=${JSON.stringify(data)};</script>`;
+  if (!/<body[^>]*>/i.test(html)) throw new BuildError('В собранном index.html нет <body> — некуда вставить снимки');
+  const out = html.replace(/<body[^>]*>/i, (m) => `${m}\n${script}`);
+  fs.writeFileSync(L.distBrowser, out);
+  const size = Buffer.byteLength(out);
+  say.ok(`${rel(L.distBrowser)} — ${fmtSize(size)} (снимки встроены: один файл для любого браузера)`);
+  return size;
+}
 
 // ───────────────────────── Проверка результата ─────────────────────────
 function audit(html) {
@@ -340,7 +410,10 @@ export async function build({ uiDir, outBase, quiet = false } = {}) {
   } else say.ok('сетевых вызовов (fetch/XMLHttpRequest/WebSocket…) в коде нет');
   for (const n of res.notes) say.warn(n);
 
+  const photos = await copyPhotos(L, say);
+  buildBrowserFile(html, L, photos, say);
   buildElectronApp({ L, pkg, say });
+  copyPhotosToApp(L, photos, say);
   say.ok(`готово за ${((Date.now() - t0) / 1000).toFixed(1).replace('.', ',')} с`);
   return { html: L.distHtml, app: L.distApp, size: htmlSize };
 }
