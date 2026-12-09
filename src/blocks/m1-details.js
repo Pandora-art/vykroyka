@@ -121,35 +121,54 @@ export function m1CampCollar(ctx, o) {
 }
 
 /**
- * Отложной воротник к лацкану (пиджак, пальто): стойка 2,5 см + отлёт.
- * Нижний срез = росток спинки + две линии горловины полочки (gorge).
- * o: { len, stand, fall, id }
+ * Отложной воротник к лацкану (пиджак, пальто, рабочая куртка): стойка + отлёт одной деталью.
+ * Нижний срез = росток спинки + две линии горловины полочки (gorge); концы скошены «уступом»
+ * к вырезу горловины, на детали размечены линия перегиба стойки и середина спинки.
+ * o: { len (длина горловины под воротник), stand, fall, slant, id }
  */
 export function m1LapelCollar(ctx, o) {
   const len = Math.max(20, o.len);
   const stand = o.stand ?? 2.4;
   const fall = o.fall ?? 5.4;
   const half = len / 2;
+  const H = stand + fall;
+  // уступ: концы отлёта шире горловины, чтобы воротник лёг на лацкан и не тянул
+  const slant = o.slant ?? clamp(fall * 0.42, 1.2, 3.4);
   const pc = ctx.piece({
     id: o.id || 'collar', name: o.name || 'Воротник',
     cuts: [
       { qty: 1, label: 'верхний воротник — основная ткань' },
       { qty: 1, label: 'нижний воротник — сукно или основная ткань по косой' },
     ],
-    note: 'Верхний воротник по долевой, нижний кроить по косой; продублировать флизелином',
+    note: 'Верхний воротник по долевой, нижний кроить по косой; продублировать флизелином. Линия перегиба стойки — на детали',
   });
-  const low = tangentCurve(P(-half, 0), P(half, 0), 6, -6, 0.5, 0.5);
-  const mid = tangentCurve(P(half * 0.99, -stand), P(-half * 0.99, -stand), 186, 174, 0.5, 0.5);
-  const up = tangentCurve(P(half * 1.0, -stand - fall), P(-half * 1.0, -stand - fall), 192, 168, 0.6, 0.6);
-  pc.start(low[0]);
+  const A = P(-half, 0);
+  const B = P(half, 0);
+  const upR = P(half + slant, -H);
+  const upL = P(-half - slant, -H);
+  const low = tangentCurve(A, B, 5, -5, 0.5, 0.5);
+  const up = tangentCurve(upR, upL, 187, 173, 0.5, 0.5);
+  pc.start(A);
   pc.path(low.slice(1), { edge: 'neckline' });
-  pc.line(up[0], { edge: 'end' });
+  pc.line(upR, { edge: 'end' });
   pc.path(up.slice(1), { edge: 'fall' });
-  pc.close({ edge: 'end' });
-  pc.guide(mid, { style: 'dashdot', label: 'линия стойки' });
+  pc.line(A, { edge: 'end' });
+  pc.close();
   fitEdgeX(pc, 'neckline', len);
-  pc.notch(P(0, 0));
+  // линия перегиба стойки — по точкам на скошенных концах после подгонки длины
+  const endRight = pc.edges.filter((e) => e.id === 'end').find((e) => e.pts[0].x > 0);
+  let xFold = half * 0.99;
+  if (endRight && endRight.pts.length > 1) {
+    const p0 = endRight.pts[0];
+    const p1 = endRight.pts[endRight.pts.length - 1];
+    const t = Math.abs(p1.y - p0.y) < 1e-6 ? 0 : (-stand - p0.y) / (p1.y - p0.y);
+    xFold = p0.x + (p1.x - p0.x) * clamp(t, 0, 1);
+  }
+  pc.guide([P(-xFold, -stand), P(xFold, -stand)], { style: 'dashdot', label: 'линия перегиба стойки' });
+  pc.notch(P(0, 0), 2);
   pc.notch(P(0, -stand));
+  pc.notch(P(xFold, 0));
+  pc.notch(P(-xFold, 0));
   pc.grain(P(-half * 0.5, -stand - fall * 0.4), P(half * 0.5, -stand - fall * 0.4));
   pc.text(P(0, -stand - fall * 0.7), 'середина спинки', { size: 0.3 });
   return pc;

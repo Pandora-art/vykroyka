@@ -39,5 +39,7 @@ jobs:
         run: npm run build 2>&1 | tee build.log; ! grep -q "WARNING" build.log
       - name: Бюджет размера (index.html ≤ 5 МБ, browser.html ≤ 12 МБ, снимки WebP ≤ 80 КБ)
         run: node tests/size-budget.mjs
+      - name: Геометрия правок (воротники, карманы, кейп, кафтан)
+        run: node tests/geometry.mjs
       - name: Смоук интерфейса в Chrome
         run: node tests/smoke-ui.mjs

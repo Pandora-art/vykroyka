@@ -69,6 +69,45 @@ export function m2Dims(ctx, o) {
   };
 }
 
+/** x ломаной на заданной высоте y (первое пересечение). */
+function xAtY(pts, y) {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if ((a.y <= y && b.y >= y) || (b.y <= y && a.y >= y)) {
+      const t = Math.abs(b.y - a.y) < 1e-9 ? 0 : (y - a.y) / (b.y - a.y);
+      return a.x + (b.x - a.x) * t;
+    }
+  }
+  return pts[pts.length - 1].x;
+}
+
+/** Часть ломаной от высоты y до конца (с точкой на высоте y). */
+function tailFromY(pts, y) {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (a.y <= y && b.y >= y) {
+      const t = Math.abs(b.y - a.y) < 1e-9 ? 0 : (y - a.y) / (b.y - a.y);
+      return [P(a.x + (b.x - a.x) * t, y), ...pts.slice(i).map((q) => P(q.x, q.y))];
+    }
+  }
+  return pts.map((q) => P(q.x, q.y));
+}
+
+/**
+ * Вырез входа в косой карман на передней детали: от точки на талии (w см от бокового шва)
+ * вниз по боковому шву на h см. Возвращает точки контура и остаток бокового шва.
+ */
+function pocketCut(spec, start, sideFull) {
+  const w = spec.w;
+  const h = spec.h;
+  const waistPt = P(start.x + w, start.y);
+  const yEnd = start.y + h;
+  const endPt = P(xAtY(sideFull, yEnd), yEnd);
+  const sideRest = tailFromY(sideFull, yEnd);
+  const curve = spec.type === 'scoop' ? tangentCurve(endPt, waistPt, 28, -78, 0.45, 0.45) : [endPt, waistPt];
+  return { waistPt, endPt, sideRest, curve, w, h };
+}
+
 /** Одна деталь штанины. kind: 'front' | 'back'. extra: { forkDy, sideDy }. */
 function buildLeg(ctx, kind, d, o, extra = {}) {
   const front = kind === 'front';
@@ -106,17 +145,25 @@ function buildLeg(ctx, kind, d, o, extra = {}) {
     : tangentCurve(P1, Fk, slantAng, 8, 0.36, 0.5);
   const inseam = spline([P(kneeW / 2, d.yKnee), P(hemW / 2, d.L)], { a0: angleOf(Fk, P(kneeW / 2, d.yKnee)) });
   let yoke = null;
+  let pocket = null;
   const wy = (x) => ySW + (yCW - ySW) * ((x - xWS) / (xCW - xWS));
   const useYoke = !front && o.yoke;
   if (!useYoke) {
-    pc.start(P(xWS, ySW));
+    if (front && o.pocket) pocket = pocketCut(o.pocket, P(xWS, ySW), sideFull);
+    pc.start(pocket ? pocket.waistPt : P(xWS, ySW));
     pc.line(P(xCW, yCW), { edge: 'waist', ...(topSA !== undefined ? { sa: topSA } : {}) });
     pc.line(P1, { edge: front ? 'cf' : 'cb' });
     pc.path(crotch, { edge: 'rise' });
     pc.path([Fk, ...inseam], { edge: 'inseam' });
     pc.line(P(-hemW / 2, d.L), { edge: 'hem', hem: true });
-    pc.path(sideFull.slice().reverse(), { edge: 'side' });
-    pc.close({ edge: 'side' });
+    if (pocket) {
+      pc.path(pocket.sideRest.slice().reverse(), { edge: 'side' });
+      pc.path(pocket.curve, { edge: 'pocket', sa: 1 });
+      pc.close({ edge: 'pocket' });
+    } else {
+      pc.path(sideFull.slice().reverse(), { edge: 'side' });
+      pc.close({ edge: 'side' });
+    }
   } else {
     // кокетка: разрез от бокового шва к среднему; вытачка закрывается поворотом боковой части кокетки вокруг её вершины
     const Wside = P(xWS, ySW);
@@ -197,7 +244,7 @@ function buildLeg(ctx, kind, d, o, extra = {}) {
     pc.text(P(1.2, d.yKnee + 2), 'стрелка', { size: 0.3 });
   }
   pc.grain(P(0, d.hipY + 4), P(0, d.L - 8));
-  return { pc, yoke, sideLen: polyLength(sideFull), inseamLen: polyLength([Fk, ...inseam]), wy, pleatTake };
+  return { pc, yoke, pocket, sideLen: polyLength(sideFull), inseamLen: polyLength([Fk, ...inseam]), wy, pleatTake };
 }
 
 /**
@@ -225,7 +272,7 @@ export function m2Legs(ctx, o) {
   const pleatSum = f.pleatTake + b.pleatTake;
   const waistRefs = [`${idF}.waist`, yoke ? `${yoke.id}.waist` : `${idB}.waist`];
   // готовая половина обхвата талии (одна штанина: перед + спинка) за вычетом вытачек и складок
-  const halfWaist = waistLen(front) + waistLen(yoke || back) - dartSum(front) - dartSum(back) - pleatSum;
+  const halfWaist = waistLen(front) + waistLen(yoke || back) - dartSum(front) - dartSum(back) - pleatSum + (f.pocket ? f.pocket.w : 0);
   const checks = [
     { name: 'Обхват по линии бёдер готовых брюк', got: 2 * (hipW(front) + hipW(back)), want: d.Ch, tol: 0.5 },
     {
@@ -240,7 +287,7 @@ export function m2Legs(ctx, o) {
   ];
   const sideBack = yoke ? [`${idB}.side`, `${yoke.id}.side`] : `${idB}.side`;
   const matches = [
-    { a: `${idF}.side`, b: sideBack, tol: 0.5, label: 'Боковые срезы' },
+    { a: `${idF}.side`, b: sideBack, ease: f.pocket ? f.pocket.h : 0, tol: 0.6, label: f.pocket ? 'Боковые срезы (спинка продолжается до талии на входе в карман)' : 'Боковые срезы' },
     { a: `${idF}.inseam`, b: `${idB}.inseam`, tol: 0.6, label: 'Шаговые срезы' },
     // средний шов: левая и правая половины кроятся зеркально, их срезы стачиваются между собой
     { a: `${idF}.cf`, b: `${idF}.cf`, tol: 0.2, label: 'Средний шов переда (левая ↔ правая половины)' },
@@ -255,7 +302,7 @@ export function m2Legs(ctx, o) {
   return {
     front, back, yoke, dims: d, matches, checks, pleatSum, dartSum: dartSum(front) + dartSum(back),
     waistRefs, halfWaist, finishedWaist: 2 * halfWaist,
-    pieces: yoke ? [front, back, yoke] : [front, back],
+    pieces: yoke ? [front, back, yoke] : [front, back], pocket: f.pocket,
   };
 }
 

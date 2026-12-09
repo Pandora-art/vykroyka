@@ -7,6 +7,7 @@
 // Все размеры в сантиметрах, обхваты — полные.
 
 import { P } from '../core/geom.js';
+import { pointInPoly } from '../core/poly.js';
 import { m2Legs, m2BandFit } from '../blocks/m2-trousers.js';
 import {
   beltLoops, flyShield, pocketBag, pocketFacing, patchPocket, cargoPocket, weltStrip,
@@ -53,11 +54,12 @@ function legs(ctx, p, o = {}) {
     topSA: o.topSA,
     material: o.material,
     note: o.note,
+    pocket: o.pocket,
   });
 }
 
 /** Притачной пояс + честная сверка с талиевыми срезами (вытачки и складки списываются в посадку). */
-function addBelt(ctx, r, width, { overlap = 3, note } = {}) {
+function addBelt(ctx, r, width, { overlap = 3, note, pocketW = 0 } = {}) {
   const fit = m2BandFit(r, overlap);
   const belt = waistband(ctx, { length: fit.base, width, delta: r.dims.delta, overlap });
   belt.note = note || 'Приклеить флизелин, внутреннюю сторону подогнуть и подшить';
@@ -66,7 +68,7 @@ function addBelt(ctx, r, width, { overlap = 3, note } = {}) {
     belt,
     matches: [
       {
-        a: r.waistRefs, mulA: 2, b: 'belt.top', ease: beltLen - fit.waistEdge,
+        a: r.waistRefs, mulA: 2, b: 'belt.top', ease: beltLen - fit.waistEdge + 2 * pocketW,
         tol: 0.6, label: 'Пояс ↔ талиевые срезы (излишек уходит в вытачки/складки)',
       },
     ],
@@ -84,6 +86,44 @@ function sidePocket(ctx, { openingLen = 16, height = 6, bagW, bagH = 19 } = {}) 
   return {
     pieces: [facing, bag],
     matches: [{ a: 'pocket-facing.inner', b: 'pocket-bag.top', tol: 0.3, label: 'Обтачка кармана ↔ мешковина' }],
+  };
+}
+
+/**
+ * Косой карман с вырезом входа в контуре переда: подзор (полоса по форме входа, основная ткань)
+ * и мешковина (подкладка). Вход уже вырезан в контуре переда — здесь только детали кармана.
+ */
+function slantPocket(ctx, r, { width = 4.5, bagH = 19 } = {}) {
+  const openLen = r.front.edgeLen('pocket');
+  const curve = r.front.edgePts('pocket');
+  const outline = r.front.outline();
+  const cA = curve[0], cB = curve[curve.length - 1];
+  const ch = Math.hypot(cB.x - cA.x, cB.y - cA.y) || 1;
+  let n = P(-(cB.y - cA.y) / ch, (cB.x - cA.x) / ch);
+  const mid = curve[Math.floor(curve.length / 2)];
+  // полосу смещаем в сторону полотна переда ровно на ширину подзора: длина среза не меняется
+  if (!pointInPoly(P(mid.x + n.x * width, mid.y + n.y * width), outline)) n = P(-n.x, -n.y);
+  const inner = curve.map((q) => P(q.x + n.x * width, q.y + n.y * width));
+  const stay = ctx.piece({
+    id: 'pocket-stay', name: 'Подзор кармана', qty: 2,
+    note: 'Кроить из основной ткани по долевой; внутренняя сторона — из подкладки при желании',
+  });
+  stay.start(curve[0]);
+  stay.path(curve.slice(1), { edge: 'open' });
+  stay.line(inner[inner.length - 1], { edge: 'end', kind: 'free', sa: 0.5 });
+  stay.path(inner.slice(0, -1).reverse(), { edge: 'inner', kind: 'free', sa: 0.5 });
+  stay.close({ edge: 'end', kind: 'free', sa: 0.5 });
+  stay.notch(curve[0]);
+  stay.notch(curve[curve.length - 1], 2);
+  stay.grain(P(inner[0].x + 1, inner[0].y), P(inner[inner.length - 1].x - 1, inner[inner.length - 1].y));
+  const bag = pocketBag(ctx, { w: Math.round(openLen), h: bagH });
+  return {
+    pieces: [stay, bag],
+    stay, bag,
+    matches: [
+      { a: 'front.pocket', b: 'pocket-stay.open', tol: 0.3, label: 'Вход в карман ↔ подзор (по вырезу в контуре)' },
+      { a: 'pocket-stay.inner', b: 'pocket-bag.top', tol: 2, label: 'Подзор ↔ мешковина кармана' },
+    ],
   };
 }
 
@@ -231,24 +271,23 @@ models.push({
   },
   build(ctx) {
     const { p } = ctx;
-    const r = legs(ctx, { ...p }, { crease: false });
+    const r = legs(ctx, { ...p }, { crease: false, pocket: { type: 'scoop', w: 7, h: 13 } });
     const pieces = [...r.pieces];
     const matches = [...r.matches];
     const checks = [...r.checks];
     const notes = [
       `Готовый обхват по бёдрам ${r.dims.Ch.toFixed(1)} см, по талии ${r.dims.Cw.toFixed(1)} см; низ ${p.hemC} см.`,
     ];
-    const belt = addBelt(ctx, r, p.bandWidth);
+    const belt = addBelt(ctx, r, p.bandWidth, { pocketW: 7 });
     pieces.push(belt.belt);
     matches.push(...belt.matches);
     checks.push(...belt.checks);
     pieces.push(beltLoops(ctx, { qty: 5, width: 1.2, len: Math.min(8, p.bandWidth * 2) }));
 
-    const pk = sidePocket(ctx, { openingLen: 17, height: 6.5 });
+    const pk = slantPocket(ctx, r, { width: 4.5, bagH: 19 });
     pieces.push(...pk.pieces);
     matches.push(...pk.matches);
-    const slant = markSlantPocket(r.front, r.dims, { drop: 5 });
-    notes.push(`Наклонный вход в карман ${slant.len.toFixed(0)} см — обтачка выкраивается по форме входа.`);
+    notes.push(`Косой карман: вход ${r.front.edgeLen('pocket').toFixed(1)} см вырезан в контуре переда, подзор кроится по его форме, мешковина — из подкладки.`);
 
     if (p.pocket === 'patch') {
       const pp = patchPocket(ctx, { w: 14, h: 15, flapH: 5.5 });
@@ -297,24 +336,23 @@ models.push({
   },
   build(ctx) {
     const { p } = ctx;
-    const r = legs(ctx, { ...p }, { crease: false, yoke: { cb: 8.5, side: 5.5 }, sideTaper: 3.4, slopeOut: 1.2 });
+    const r = legs(ctx, { ...p }, { crease: false, yoke: { cb: 8.5, side: 5.5 }, sideTaper: 3.4, slopeOut: 1.2, pocket: { type: 'scoop', w: 8, h: 14 } });
     const pieces = [...r.pieces];
     const matches = [...r.matches];
     const checks = [...r.checks];
     const notes = [
       `Готовый обхват по бёдрам ${r.dims.Ch.toFixed(1)} см, по талии ${r.dims.Cw.toFixed(1)} см — джинсы сидят плотно.`,
     ];
-    const belt = addBelt(ctx, r, p.bandWidth, { note: 'Приклеить флизелин, отстрочить по верху и низу' });
+    const belt = addBelt(ctx, r, p.bandWidth, { note: 'Приклеить флизелин, отстрочить по верху и низу', pocketW: 8 });
     pieces.push(belt.belt);
     matches.push(...belt.matches);
     checks.push(...belt.checks);
     if (p.beltLoops) pieces.push(beltLoops(ctx, { qty: 7, width: 1.1, len: Math.min(8, p.bandWidth * 2) }));
 
-    const pk = sidePocket(ctx, { openingLen: 15, height: 5.5, bagW: 15, bagH: 18 });
+    const pk = slantPocket(ctx, r, { width: 5, bagH: 18 });
     pieces.push(...pk.pieces);
     matches.push(...pk.matches);
-    const slant = markSlantPocket(r.front, r.dims, { drop: 2 });
-    notes.push(`Вход в передний карман ${slant.len.toFixed(0)} см; обтачка — из джинсы, мешковина — из подкладки.`);
+    notes.push(`Вход в передний карман ${r.front.edgeLen('pocket').toFixed(1)} см вырезан в контуре переда; подзор — из джинсы, мешковина — из подкладки.`);
     if (p.coinPocket) {
       const coin = patchPocket(ctx, { id: 'coin-pocket', name: 'Монетный карман', w: 8, h: 7, qty: 1 });
       pieces.push(coin.pocket);
@@ -364,23 +402,23 @@ models.push({
   },
   build(ctx) {
     const { p } = ctx;
-    const r = legs(ctx, { ...p }, { crease: false });
+    const r = legs(ctx, { ...p }, { crease: false, pocket: { type: 'slash', w: 3.5, h: 14 } });
     const pieces = [...r.pieces];
     const matches = [...r.matches];
     const checks = [...r.checks];
     const notes = [
       `Готовый обхват по бёдрам ${r.dims.Ch.toFixed(1)} см, по талии ${r.dims.Cw.toFixed(1)} см; низ ${p.hemC} см.`,
     ];
-    const belt = addBelt(ctx, r, p.bandWidth);
+    const belt = addBelt(ctx, r, p.bandWidth, { pocketW: 3.5 });
     pieces.push(belt.belt);
     matches.push(...belt.matches);
     checks.push(...belt.checks);
     pieces.push(beltLoops(ctx, { qty: 5, width: 1.2, len: Math.min(8, p.bandWidth * 2) }));
 
-    const pk = sidePocket(ctx, { openingLen: 16 });
+    const pk = slantPocket(ctx, r, { width: 4.5, bagH: 20 });
     pieces.push(...pk.pieces);
     matches.push(...pk.matches);
-    markSlantPocket(r.front, r.dims, { drop: 4 });
+    notes.push(`Косой карман: вход ${r.front.edgeLen('pocket').toFixed(1)} см вырезан в контуре переда, подзор — по его форме.`);
 
     const cargo = cargoPocket(ctx, { w: 15, h: p.cargoH, flapH: 6 });
     pieces.push(cargo.pocket, cargo.flap);
@@ -505,7 +543,7 @@ models.push({
   },
   build(ctx) {
     const { m, p } = ctx;
-    const r = legs(ctx, { ...p, kneeC: p.hemC + 6 }, {});
+    const r = legs(ctx, { ...p, kneeC: p.hemC + 6 }, { pocket: { type: 'slash', w: 3.5, h: 13 } });
     const pieces = [...r.pieces];
     const matches = [...r.matches];
     const checks = [...r.checks];
@@ -513,15 +551,15 @@ models.push({
       `Готовый обхват по бёдрам ${r.dims.Ch.toFixed(1)} см, по талии ${r.dims.Cw.toFixed(1)} см; низ ${p.hemC} см.`,
       `Длина по боковому шву ${p.length} см; длина по шаговому шву ${(p.length - r.dims.D).toFixed(0)} см.`,
     ];
-    const belt = addBelt(ctx, r, p.bandWidth);
+    const belt = addBelt(ctx, r, p.bandWidth, { pocketW: 3.5 });
     pieces.push(belt.belt);
     matches.push(...belt.matches);
     checks.push(...belt.checks);
     pieces.push(beltLoops(ctx, { qty: 5, width: 1.2, len: Math.min(8, p.bandWidth * 2) }));
-    const pk = sidePocket(ctx, { openingLen: 16 });
+    const pk = slantPocket(ctx, r, { width: 4.5, bagH: 18 });
     pieces.push(...pk.pieces);
     matches.push(...pk.matches);
-    markSlantPocket(r.front, r.dims, { drop: 4 });
+    notes.push(`Косой карман: вход ${r.front.edgeLen('pocket').toFixed(1)} см вырезан в контуре переда.`);
     const cargo = cargoPocket(ctx, { w: 15, h: p.cargoH, flapH: 6 });
     pieces.push(cargo.pocket, cargo.flap);
     const xSide = -(r.dims.F + r.dims.fe) / 2;

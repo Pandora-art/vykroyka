@@ -231,6 +231,14 @@ export function cape(ctx, o = {}) {
   const Lc = clamp(o.length ?? 75, 35, 130);
   const R = r + Lc;
   const facingW = clamp(o.facing ?? 6, 3, 12);
+  const fabricW = clamp(o.fabricWidth ?? 140, 80, 200);
+  // самая широкая деталь — половина накидки; при растворе > 180° дуга проходит через 90°, ширина = R
+  const arcEndDeg = 90 - theta / 2;
+  const pieceW = R * (arcEndDeg >= 0 ? Math.cos((arcEndDeg * Math.PI) / 180) : 1);
+  const foldFits = 2 * (pieceW + 2) <= fabricW;
+  const halvesFit = pieceW + 2 <= fabricW;
+  const layout = o.layout ?? (foldFits ? 'fold' : halvesFit ? 'halves' : 'halves');
+  const fold = layout === 'fold';
 
   // начало координат — центр круга; фолд — вертикальная линия x = 0, низ — y = R
   const at = (rad, a) => P(rad * Math.sin(a), rad * Math.cos(a));
@@ -239,10 +247,13 @@ export function cape(ctx, o = {}) {
 
   const pc = ctx.piece({
     id: 'cape',
-    name: 'Накидка — половина (на сгибе)',
-    qty: 1,
-    fold: true,
-    note: 'Кроить на сгибе по середине спинки; радиальный край — борт, внутренняя дуга — горловина',
+    name: fold ? 'Накидка — половина (на сгибе)' : 'Накидка — половина (шов по середине спинки)',
+    qty: fold ? 1 : 2,
+    fold,
+    mirror: !fold,
+    note: fold
+      ? 'Кроить на сгибе по середине спинки; радиальный край — борт, внутренняя дуга — горловина'
+      : 'Кроить две половины зеркально, шов по середине спинки; радиальный край — борт, внутренняя дуга — горловина',
   });
   const A0 = P(0, r);
   pc.start(A0);
@@ -253,12 +264,12 @@ export function cape(ctx, o = {}) {
   pc.line(B1, { edge: 'front', hem: false });
   const outer = arcAt(R, a1Deg, a0Deg);
   pc.path(outer.slice(1), { edge: 'hem', hem: true });
-  pc.close({ edge: 'cb', fold: true });
+  pc.close({ edge: 'cb', ...(fold ? { fold: true } : {}) });
 
   pc.notch(P(0, r));
   pc.notch(at(r, alpha / 2));
   pc.notch(at(R, alpha / 2));
-  pc.guide([P(0, R * 0.12), P(0, R * 0.92)], { style: 'dashdot', label: 'середина спинки (сгиб)' });
+  pc.guide([P(0, R * 0.12), P(0, R * 0.92)], { style: 'dashdot', label: fold ? 'середина спинки (сгиб)' : 'шов середины спинки' });
   if (o.armSlit) {
     const sl = clamp(o.armSlit, 14, 34);
     const ang = alpha * 0.55;
@@ -274,11 +285,12 @@ export function cape(ctx, o = {}) {
     { name: 'Горловина (две половины) = обхват шеи + прибавка', got: 2 * neckLen, want: neckC, tol: 1.0 },
     { name: 'Длина борта = длина накидки', got: frontLen, want: Lc, tol: 0.2 },
   ];
-  const matches = [];
+  const matches = fold ? [] : [{ a: 'cape.cb', b: 'cape.cb', tol: 0.2, label: 'Шов середины спинки (половины зеркальны)' }];
   const pieces = [pc];
   const notes = [
     `Радиус горловины ${r.toFixed(1)} см, радиус низа ${R.toFixed(1)} см, угол раствора ${theta}° (на сгибе ${theta / 2}°).`,
     `Длина по спинке ${Lc} см; по низу накидка ${((R * theta * Math.PI) / 180 / 100).toFixed(2)} м в окружности.`,
+    `Раскладка на ткань ${fabricW} см: ${fold ? 'деталь кроится на сгибе, нужно 2 ширины' : 'две половины, шов по середине спинки'} — ${(fold ? 2 * pieceW + 4 : pieceW + 2).toFixed(0)} см из ${fabricW} см.`,
   ];
 
   const fac = strip(ctx, {
@@ -310,5 +322,5 @@ export function cape(ctx, o = {}) {
     });
     pieces.push(slf);
   }
-  return { pieces, matches, checks, notes, dims: { r, R, theta, neckC, neckLen, Lc, A1 } };
+  return { pieces, matches, checks, notes, dims: { r, R, theta, neckC, neckLen, Lc, A1, layout, pieceW, fabricW } };
 }

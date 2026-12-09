@@ -76,9 +76,9 @@ const blazer = {
     out.matches.push({ a: 'front.shoulder', b: 'facing.shoulder', ratio: fc.shoulderRatio / block.front.edgeLen('shoulder'), tol: 0.4, label: 'Подборт по плечевому шву' });
     // воротник
     const collarLen = 2 * (block.back.edgeLen('neck') + block.front.edgeLen('gorge'));
-    const col = m1LapelCollar(ctx, { len: collarLen, stand: 2.6, fall: 4.2 });
+    const col = m1LapelCollar(ctx, { len: collarLen + 0.4, stand: 2.6, fall: 4.2 });
     out.pieces.push(col);
-    out.matches.push({ a: ['back.neck', 'front.gorge'], mulA: 2, b: 'collar.neckline', tol: 0.8, label: 'Горловина ↔ воротник' });
+    out.matches.push({ a: ['back.neck', 'front.gorge'], mulA: 2, b: 'collar.neckline', ease: 0.4, tol: 0.45, label: 'Горловина ↔ воротник (посадка 0,4 см)' });
     out.matches.push({ a: 'collar.fall', b: 'collar.fall', tol: 0.1, label: 'Воротник: внешний срез' });
     // средний шов спинки
     out.matches.push({ a: 'back.cb', b: 'back.cb', tol: 0.1, label: 'Средний шов спинки (половинки зеркальны)' });
@@ -165,9 +165,9 @@ const chore = {
     out.matches.push({ a: 'front.cf', b: 'facing.inner', tol: 0.4, label: 'Борт полочки ↔ подборт' });
     // воротник
     const collarLen = 2 * (block.front.edgeLen('neck') + block.yoke.edgeLen('neck'));
-    const col = m1LapelCollar(ctx, { len: collarLen, stand: 2.2, fall: p.collarFall, id: 'collar', name: 'Воротник' });
+    const col = m1LapelCollar(ctx, { len: collarLen + 0.4, stand: 2.2, fall: p.collarFall, id: 'collar', name: 'Воротник' });
     out.pieces.push(col);
-    out.matches.push({ a: ['front.neck', 'yoke.neck'], mulA: 2, b: 'collar.neckline', tol: 0.8, label: 'Горловина ↔ воротник' });
+    out.matches.push({ a: ['front.neck', 'yoke.neck'], mulA: 2, b: 'collar.neckline', ease: 0.4, tol: 0.45, label: 'Горловина ↔ воротник (посадка 0,4 см)' });
     out.matches.push({ a: 'collar.fall', b: 'collar.fall', tol: 0.1, label: 'Воротник: верхняя и нижняя детали' });
     // рукав
     const cuffL = m.wrist + 7;
@@ -241,8 +241,8 @@ const coat = {
     out.matches.push({ a: 'front.gorge', b: 'facing.gorge', tol: 0.3, label: 'Вырез воротника: полочка ↔ подборт' });
     out.matches.push({ a: 'front.shoulder', b: 'facing.shoulder', ratio: fc.shoulderRatio / block.front.edgeLen('shoulder'), tol: 0.4, label: 'Подборт по плечевому шву' });
     const collarLen = 2 * (block.back.edgeLen('neck') + block.front.edgeLen('gorge'));
-    out.pieces.push(m1LapelCollar(ctx, { len: collarLen, stand: 3, fall: 5, id: 'collar' }));
-    out.matches.push({ a: ['back.neck', 'front.gorge'], mulA: 2, b: 'collar.neckline', tol: 0.8, label: 'Горловина ↔ воротник' });
+    out.pieces.push(m1LapelCollar(ctx, { len: collarLen + 0.4, stand: 3, fall: 5, id: 'collar' }));
+    out.matches.push({ a: ['back.neck', 'front.gorge'], mulA: 2, b: 'collar.neckline', ease: 0.4, tol: 0.45, label: 'Горловина ↔ воротник (посадка 0,4 см)' });
     out.matches.push({ a: 'collar.fall', b: 'collar.fall', tol: 0.1, label: 'Воротник: внешний срез' });
     out.matches.push({ a: 'back.cb', b: 'back.cb', tol: 0.1, label: 'Средний шов спинки (половинки зеркальны)' });
     addBackLining(block, out, {});

@@ -771,6 +771,7 @@ const modelsB = [
       { id: 'armSlit', label: 'Длина прорези', type: 'number', unit: 'см', min: 16, max: 32, step: 1, default: 22 },
       { id: 'hood', label: 'Капюшон', type: 'bool', default: false },
       { id: 'hoodHeight', label: 'Высота капюшона', type: 'number', unit: 'см', min: 30, max: 44, step: 1, default: 36 },
+      { id: 'fabricWidth', label: 'Ширина ткани', type: 'number', unit: 'см', min: 90, max: 160, step: 10, default: 140, help: 'От неё зависит раскладка: на сгибе нужно две ширины детали, иначе кроим двумя половинами со швом по середине спинки.' },
     ],
     info: {
       fabrics: 'Пальтовая шерсть, драп, кашемир, плотный трикотаж, бархат, джинса; для лёгкой накидки — габардин, лён с подкладом.',
@@ -790,7 +791,7 @@ const modelsB = [
       const { m, p } = ctx;
       const r = cape(ctx, {
         length: p.length, angle: p.angle, band: p.band, facing: p.facing,
-        armSlit: p.armSlits ? p.armSlit : 0,
+        armSlit: p.armSlits ? p.armSlit : 0, fabricWidth: p.fabricWidth,
       });
       const pieces = [...r.pieces];
       const matches = [...r.matches];

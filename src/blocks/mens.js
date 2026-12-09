@@ -190,6 +190,66 @@ export function standCollar(ctx, o) {
   return pc;
 }
 
+/**
+ * Воротник поло: стойка и отлёт одной деталью с линией перегиба.
+ * Нижний срез равен горловине (минус frontGap у планки), верхний — на 1–2 см длиннее
+ * за счёт скоса концов: при отвороте отлёт ложится на плечи и не тянет.
+ * o: { neckLen, stand, fall, frontGap, id, name }
+ */
+export function poloCollar(ctx, o) {
+  const gap = o.frontGap ?? 0;
+  const len = Math.max(14, o.neckLen - gap * 2);
+  const stand = clamp(o.stand ?? 3, 2, 6);
+  const fall = clamp(o.fall ?? 4.2, 2, 9);
+  const H = stand + fall;
+  const half = len / 2;
+  const point = o.point ?? clamp(fall * 0.3, 0.6, 2.4); // скос передних концов
+  const pc = ctx.piece({
+    id: o.id || 'collar', name: o.name || 'Воротник поло', qty: 2,
+    note: 'Верхний и нижний воротник; верхний продублировать флизелином. Линия перегиба — на детали',
+  });
+  const A = P(-half, 0);
+  const B = P(half, 0);
+  const topR = P(half + point, -H);
+  const topL = P(-half - point, -H);
+  const low = tangentCurve(A, B, 4, -4, 0.5, 0.5);
+  const top = tangentCurve(topR, topL, 187, 173, 0.5, 0.5);
+  pc.start(A);
+  pc.path(low.slice(1), { edge: 'neckline' });
+  pc.line(topR, { edge: 'end' });
+  pc.path(top.slice(1), { edge: 'fall' });
+  pc.line(A, { edge: 'end' });
+  pc.close();
+  const got = pc.edgeLen('neckline');
+  if (got > 0.1 && Math.abs(got - len) > 0.05) {
+    const k = len / got;
+    const sc = (p) => P(p.x * k, p.y);
+    for (const e of pc.edges) e.pts = e.pts.map(sc);
+    for (const g of pc.guides) g.pts = g.pts.map(sc);
+    for (const n of pc.notches) n.p = sc(n.p);
+    for (const d of pc.dots) d.p = sc(d.p);
+    for (const t of pc.texts) t.p = sc(t.p);
+    if (pc.grainLine) pc.grainLine = { a: sc(pc.grainLine.a), b: sc(pc.grainLine.b) };
+  }
+  // линия перегиба стойки — между точками на концах
+  const endRight = pc.edges.filter((e) => e.id === 'end').find((e) => e.pts[0].x > 0);
+  let xFold = half * 0.99;
+  if (endRight && endRight.pts.length > 1) {
+    const p0 = endRight.pts[0];
+    const p1 = endRight.pts[endRight.pts.length - 1];
+    const t = Math.abs(p1.y - p0.y) < 1e-6 ? 0 : (-stand - p0.y) / (p1.y - p0.y);
+    xFold = p0.x + (p1.x - p0.x) * clamp(t, 0, 1);
+  }
+  pc.guide([P(-xFold, -stand), P(xFold, -stand)], { style: 'dashdot', label: 'линия перегиба стойки' });
+  pc.notch(P(0, 0), 2);
+  pc.notch(P(0, -stand));
+  pc.notch(P(xFold, 0));
+  pc.notch(P(-xFold, 0));
+  pc.grain(P(-half * 0.55, -stand * 0.5), P(half * 0.55, -stand * 0.5));
+  pc.text(P(0, -stand * 0.55), 'середина спинки', { size: 0.28 });
+  return pc;
+}
+
 /** Манжета: прямоугольник, длина = обхват запястья + прибавка, высота — по выбору. */
 export function cuff(ctx, o) {
   const len = o.length;

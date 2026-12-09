@@ -1,6 +1,6 @@
-import { P } from '../core/geom.js';
+import { P, clamp } from '../core/geom.js';
 // Мужская одежда: рубашки и футболки. Основа — src/blocks/mens.js, рукав — src/blocks/sleeve.js.
-import { mensBlock, standCollar, cuff, placket } from '../blocks/mens.js';
+import { mensBlock, standCollar, poloCollar, cuff, placket } from '../blocks/mens.js';
 import { trouserLegs } from '../blocks/trousers.js';
 import { waistband } from '../blocks/skirt.js';
 import { kimono } from '../blocks/kimono.js';
@@ -16,7 +16,7 @@ const SLEEVES = [
 
 const MEASURES = ['height', 'bust', 'waist', 'hip', 'neck', 'shoulder', 'backWidth', 'chestWidth', 'backLength', 'armLength', 'upperArm', 'wrist'];
 
-function buildShirt(ctx, { kind, yoke, collar, relax = 0 }) {
+function buildShirt(ctx, { kind, yoke, collar, polo = false, relax = 0 }) {
   const { m, p } = ctx;
   const fabric = FABRIC_KIND[p.fabric] || 'woven';
   const block = mensBlock(ctx, {
@@ -55,14 +55,23 @@ function buildShirt(ctx, { kind, yoke, collar, relax = 0 }) {
     }
   }
 
-  // воротник-стойка
+  // воротник: стойка или поло (стойка + отлёт одной деталью)
   if (collar) {
     const neckLen = block.front.edgeLen('neck') * 2 + (yoke ? block.yoke.edgeLen('neck') * 2 : block.back.edgeLen('neck') * 2);
-    const gap = 2.5;
-    const col = standCollar(ctx, { neckLen, height: p.collarHeight ?? 3.5, frontGap: gap });
-    pieces.push(col);
-    // стойка короче горловины на 2·gap (не доходит до середины переда) — сравниваем с горловиной целиком
-    matches.push({ a: ['front.neck', `${backId}.neck`], mulA: 2, b: 'collar.neckline', ease: -gap * 2, tol: 2.5, label: 'Стойка ↔ горловина' });
+    if (polo) {
+      const stand = Math.round(clamp((p.collarHeight ?? 3) * 0.42, 2, 5) * 10) / 10;
+      const fall = Math.round(clamp(p.collarFall ?? 4.2, 2, 9) * 10) / 10;
+      const col = poloCollar(ctx, { neckLen, stand, fall, frontGap: 1.2 });
+      pieces.push(col);
+      matches.push({ a: ['front.neck', `${backId}.neck`], mulA: 2, b: 'collar.neckline', ease: -2.4, tol: 0.5, label: 'Воротник поло ↔ горловина' });
+      matches.push({ a: 'collar.fall', b: 'collar.fall', tol: 0.05, label: 'Воротник поло: верхний и нижний по отлёту' });
+    } else {
+      const gap = 2.5;
+      const col = standCollar(ctx, { neckLen, height: p.collarHeight ?? 3.5, frontGap: gap });
+      pieces.push(col);
+      // стойка короче горловины на 2·gap (не доходит до середины переда) — сравниваем с горловиной целиком
+      matches.push({ a: ['front.neck', `${backId}.neck`], mulA: 2, b: 'collar.neckline', ease: -gap * 2, tol: 2.5, label: 'Стойка ↔ горловина' });
+    }
   }
 
   // планка застёжки
@@ -223,14 +232,15 @@ const models = [
   },
   {
     id: 'mens-polo', name: 'Мужское поло', category: 'shirts', audience: ['men'], level: 2,
-    summary: 'Поло с планкой на пуговицах и воротником-стойкой, короткий рукав',
+    summary: 'Поло с планкой на пуговицах и отложным воротником поло (стойка + отлёт), короткий рукав',
     measures: MEASURES, hem: 2,
     params: [
       { id: 'length', label: 'Длина от плеча', type: 'number', unit: 'см', min: 60, max: 90, step: 1, default: (m) => Math.round(m.backLength + 18) },
       { id: 'fit', label: 'Посадка', type: 'select', options: FIT_OPTIONS, default: 'semi' },
       { id: 'fabric', label: 'Ткань', type: 'select', options: FABRIC_OPTIONS, default: 'knit' },
       { id: 'sleeve', label: 'Рукав', type: 'select', options: SLEEVES, default: 'short' },
-      { id: 'collarHeight', label: 'Высота стойки', type: 'number', unit: 'см', min: 2.5, max: 5, step: 0.5, default: 3 },
+      { id: 'collarHeight', label: 'Высота стойки воротника', type: 'number', unit: 'см', min: 2.5, max: 5, step: 0.5, default: 3, help: 'Стойка прилегает к шее; отлёт отворачивается наружу.' },
+      { id: 'collarFall', label: 'Ширина отлёта воротника', type: 'number', unit: 'см', min: 3.5, max: 6.5, step: 0.5, default: 4.5, help: 'Видимая ширина отложного воротника поло.' },
       { id: 'placket', label: 'Планка застёжки', type: 'bool', default: true },
     ],
     info: {
@@ -238,13 +248,13 @@ const models = [
       notions: '2–3 пуговицы 11–13 мм, флизелин для планки, нитки в тон.',
       steps: [
         'Обработайте планку на полочке, разметьте и прометайте петли.',
-        'Стачайте плечевые швы, обработайте горловину стойкой.',
+        'Стачайте плечевые швы, втачайте воротник поло: нижний срез — по горловине, отлёт отверните по линии перегиба.',
         'Втачайте рукава.',
         'Стачайте боковые швы и швы рукавов.',
         'Подогните низ и низ рукавов, пришейте пуговицы.',
       ],
     },
-    build: (ctx) => buildShirt(ctx, { kind: 'tee', yoke: false, collar: true }),
+    build: (ctx) => buildShirt(ctx, { kind: 'tee', yoke: false, collar: true, polo: true }),
   },
   {
     id: 'mens-shorts', name: 'Мужские шорты', category: 'trousers', audience: ['men', 'boys'], level: 1,

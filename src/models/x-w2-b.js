@@ -4,7 +4,7 @@ import { w2Torso, w2Tie, w2Facing, w2ArmholeDepth } from '../blocks/w2-torso.js'
 import { w2Kaftan } from '../blocks/w2-kaftan.js';
 import { w2AddSleeve, w2MarkSlit, w2PatchPocket, w2PocketMatches, w2Self, r1 } from '../blocks/w2-common.js';
 import { fittedSkirt, waistband } from '../blocks/skirt.js';
-import { standCollar, cuff as mensCuff, placket } from '../blocks/mens.js';
+import { poloCollar, cuff as mensCuff, placket } from '../blocks/mens.js';
 import { FIT_OPTIONS, FABRIC_OPTIONS, chestEase, waistEase, hipEase, BELT_EASE } from '../blocks/ease.js';
 
 const SLEEVES = [
@@ -224,6 +224,7 @@ const dressKaftan = {
     { id: 'length', label: 'Длина от плеча', type: 'number', unit: 'см', min: 70, max: 150, step: 1, default: (m) => Math.round(m.height * 0.68), help: '100–115 см — миди, 140 см — в пол.' },
     { id: 'ease', label: 'Свобода по груди', type: 'number', unit: 'см', min: 14, max: 46, step: 2, default: 30, help: 'Насколько готовый обхват больше обхвата груди. 14 см — мягко, 40 — «оверсайз».' },
     { id: 'sleeve', label: 'Длина рукава', type: 'select', options: SLEEVES.filter((s) => s.value !== 'none'), default: 'threequarter' },
+    { id: 'sleeveType', label: 'Крой рукава', type: 'select', default: 'wing', options: [{ value: 'wing', label: 'Широкий «крыло» (без оката)' }, { value: 'setin', label: 'Втачной с окатом' }], help: '«Крыло» — исторический крой кафтана; втачной рукав садится по фигуре и повторяет пройму.' },
     { id: 'cuffWidth', label: 'Раствор рукава по низу', type: 'number', unit: 'см', min: 20, max: 50, step: 2, default: (m) => Math.round(m.wrist + 18), help: 'Полный обхват рукава по низу. Узкий — для манжет, широкий — «колокол».' },
     { id: 'neckDepth', label: 'Глубина выреза спереди', type: 'number', unit: 'см', min: 8, max: 34, step: 1, default: 20, help: 'От линии плеча у шеи вниз по середине переда.' },
     { id: 'slit', label: 'Боковые разрезы', type: 'number', unit: 'см', min: 0, max: 26, step: 1, default: 12 },
@@ -249,7 +250,7 @@ const dressKaftan = {
     const { m, p } = ctx;
     const r = w2Kaftan(ctx, {
       ease: p.ease, length: p.length, sleeveLen: Math.round(m.armLength * SLEEVE_FRAC[p.sleeve]), cuffWidth: p.cuffWidth,
-      neckDepth: p.neckDepth, slit: p.slit, sash: p.sash, sashWidth: p.sashWidth,
+      neckDepth: p.neckDepth, slit: p.slit, sash: p.sash, sashWidth: p.sashWidth, sleeveType: p.sleeveType,
     });
     return { pieces: r.pieces, matches: r.matches, checks: r.checks, notes: r.notes };
   },
@@ -326,10 +327,12 @@ const dressPolo = {
 
     // воротник
     const neckLen = 2 * (t.front.edgeLen('neck') + t.back.edgeLen('neck'));
-    const collar = standCollar(ctx, { id: 'collar', name: 'Воротник-поло', neckLen, height: p.collarHeight, frontGap: 1.5 });
-    collar.note = 'Кроить 2 детали: верхний и нижний воротник; верхнюю половину продублировать флизелином';
+    const stand = r1(p.collarHeight * 0.42);
+    const fall = r1(p.collarHeight - stand);
+    const collar = poloCollar(ctx, { id: 'collar', name: 'Воротник-поло', neckLen, stand, fall, frontGap: 1.5 });
+    collar.note = 'Кроить 2 детали: верхний и нижний воротник; верхний продублировать флизелином. Линия перегиба стойки — на детали';
     pieces.push(collar);
-    matches.push({ a: ['front.neck', 'back.neck'], mulA: 2, b: 'collar.neckline', ease: -3, tol: 0.4, label: 'Воротник ↔ горловина' });
+    matches.push({ a: ['front.neck', 'back.neck'], mulA: 2, b: 'collar.neckline', ease: -3, tol: 0.5, label: 'Воротник поло ↔ горловина' });
     matches.push(w2Self('collar.top', 'Наружный край воротника: верхний + нижний воротник'));
     matches.push(w2Self('collar.end', 'Концы воротника: верхний + нижний воротник'));
 
