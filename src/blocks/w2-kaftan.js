@@ -89,7 +89,7 @@ export function w2Kaftan(ctx, o = {}) {
     sleeve.close({ edge: 'attach' });
     sleeve.notch(P(0, attach * 0.5));
     sleeve.notch(P(sleeveLen * 0.5, 0));
-    sleeve.notch(P(sleeveLen * 0.5, (attach + cuffH) / 2 * 0.5 + attach * 0.25));
+    sleeve.notch(P(sleeveLen * 0.5, (attach + cuffH) / 2)); // середина нижнего среза — на самом контуре
     sleeve.grain(P(sleeveLen * 0.5, 2), P(sleeveLen * 0.5, cuffH * 0.8));
     pieces.push(sleeve);
   } else {

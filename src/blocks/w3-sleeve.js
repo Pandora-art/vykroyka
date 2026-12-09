@@ -91,14 +91,12 @@ export function setInSleeve(ctx, o) {
   pc.line(hemL, { edge: 'hem', hem: true });
   pc.close({ edge: 'underarm' });
 
-  // надсечки: верх оката, перед (1), спинка (2) — на уровне подмышек и на середине высоты оката
+  // надсечки: верх оката, перед (1) и спинка (2) — на уровне подмышек, ровно на контуре.
+  // Надсечку на середине бокового шва не ставим: шов сужается книзу, и точка на уровне
+  // подмышки оказывается вне контура (лишняя надсечка на превью).
   pc.notch(cap.top);
   pc.notch(left, 2);
   pc.notch(right, 1);
-  const sideLen = dist(hemR, right);
-  if (sideLen > 12) {
-    pc.notch(P(right.x, right.y + (hemR.y - right.y) * 0.5));
-  }
   pc.grain(P(0, capH + 3), P(0, sleeveLen - 4));
   pc.text(P(0, capH + 2.4), 'верх оката', { size: 0.28 });
   return { pc, capH, capW: capWfinal, capLen: cap.len, targetCap, hemW, sleeveLen };

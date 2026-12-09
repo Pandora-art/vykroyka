@@ -8,7 +8,7 @@
 import '../tools/load-all.mjs';
 import { allModels, buildPattern, paramSpecs, modelAudiences, evaluateMatches, evaluateChecks } from '../src/registry.js';
 import { testSizes, completeMeasures, MEASURES } from '../src/measures/catalog.js';
-import { selfIntersections } from '../src/core/poly.js';
+import { selfIntersections, pointInPoly, distToSeg } from '../src/core/poly.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -78,6 +78,19 @@ function checkModel(model) {
           if (!pc.name) here(`деталь ${pc.id} без названия`);
           if (!pc.cuts.length || pc.cuts.some((c) => !(c.qty >= 1))) here(`деталь ${pc.id}: некорректное количество`);
           for (const e of pc.validate()) here(`деталь «${pc.name}» (${pc.id}): ${e}`);
+          // надсечка рукава должна лежать на контуре (или внутри детали) — иначе на превью
+          // появляется «висящая» красная метка (ошибка этапа V3)
+          if (pc.notches?.length && /рукав/i.test(pc.name)) {
+            const out = pc.outline();
+            const onOutline = (q) => {
+              let d = Infinity;
+              for (let i = 0; i < out.length; i++) d = Math.min(d, distToSeg(q, out[i], out[(i + 1) % out.length]));
+              return d <= 0.05;
+            };
+            for (const nt of pc.notches) {
+              if (!pointInPoly(nt.p, out) && !onOutline(nt.p)) here(`деталь «${pc.name}» (${pc.id}): надсечка вне контура (${nt.p.x.toFixed(1)}; ${nt.p.y.toFixed(1)})`);
+            }
+          }
           if (allowance?.cutOutline) {
             try {
               const r = allowance.cutOutline(pc, { enabled: true });

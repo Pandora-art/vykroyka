@@ -6,7 +6,7 @@
 
 import { P, clamp, dist, rotate, angleOf } from '../core/geom.js';
 import { spline, tangentCurve } from '../core/curves.js';
-import { polyLength, pointAtLen, splitAtLen, reversePts } from '../core/poly.js';
+import { polyLength, pointAtLen, splitAtLen, reversePts, chordsAtY } from '../core/poly.js';
 
 const WIDTH_EASE = { woven: 6, stretch: 4, knit: 2 };
 const CAP_EASE = { woven: 2.6, stretch: 2.0, knit: 0.8 };
@@ -93,22 +93,29 @@ export function m1SetInSleeve(ctx, o) {
   pc.notch(cap.top);
   pc.notch(left, 2);
   pc.notch(right, 1);
-  const sideLen = dist(hemR, right);
-  if (sideLen > 12) pc.notch(P((right.x + hemR.x) / 2, (right.y + hemR.y) / 2));
+  // надсечку на середине бокового шва не ставим: у рукава с локтевым изгибом шов —
+  // кривая, и середина хорды оказывается вне контура (лишняя надсечка на превью)
 
   if (o.elbowDart) {
-    // локтевая вытачка: раствор на линии локтя, вершина — к середине рукава
-    const xb = elbowW / 2;
-    const a = P(xb - 0.2, elbowY - 3.2);
-    const b = P(xb - 0.2, elbowY + 3.2);
-    const apex = P(xb - 6.5, elbowY + 0.4);
+    // Локтевая вытачка: раствор на линии локтя. Точки раствора берём на самом боковом срезе
+    // (ширина рукава к локтю уже сужается), иначе они оказываются вне детали.
+    const out = pc.outline();
+    const seamX = (y) => {
+      const c = chordsAtY(out, y);
+      return c.length ? c[c.length - 1][1] : elbowW / 2;
+    };
+    const a = P(seamX(elbowY - 3.2) - 0.1, elbowY - 3.2);
+    const b = P(seamX(elbowY + 3.2) - 0.1, elbowY + 3.2);
+    const apex = P(Math.min(a.x, b.x) - 6.5, elbowY + 0.4);
     pc.dart(a, apex, b);
     pc.notch(a, 2);
     pc.notch(b, 2);
   }
   if (o.vent) {
     const vLen = o.ventLength ?? 9;
-    const xv = hemR.x - 0.6;
+    const yv = sleeveLen - vLen;
+    const chord = chordsAtY(pc.outline(), yv);
+    const xv = chord.length ? chord[chord.length - 1][1] : hemR.x - 0.6;
     pc.guide([P(xv, sleeveLen - vLen), P(xv, sleeveLen)], { style: 'solid', label: 'разрез' });
     pc.notch(P(xv, sleeveLen - vLen), 1);
   }
