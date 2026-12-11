@@ -41,5 +41,7 @@ jobs:
         run: node tests/size-budget.mjs
       - name: Геометрия правок (воротники, карманы, кейп, кафтан)
         run: node tests/geometry.mjs
+      - name: Метаданные снимков (автор, лицензия, источник, ≤ 80 КБ, без дублей)
+        run: node tests/photos-meta.mjs
       - name: Смоук интерфейса в Chrome
         run: node tests/smoke-ui.mjs

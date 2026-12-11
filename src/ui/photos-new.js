@@ -1,5 +1,6 @@
 // АВТОГЕНЕРАЦИЯ: python3 tools/import-new-photos.py — не править вручную.
-// Фото новых моделей версии 1.5.0 (свободные лицензии), галереи по моделям и атрибуция.
+// Фото новых моделей версии 1.5.0 (свободные лицензии): снимки — файлами WebP в assets/photos,
+// здесь — галереи по моделям и атрибуция. Ключ снимка = имя файла без .webp.
 
 export const NEW_GALLERY = {
  "skirt-tiered": [
@@ -262,38 +263,6 @@ export const NEW_GALLERY = {
    "credit": "Young woman wearing a strapless jumpsuit - photograph by Liz Welsh 06.jpg — Liz Welsh, CC BY 2.0 · https://commons.wikimedia.org/wiki/File:Young_woman_wearing_a_strapless_jumpsuit_-_photograph_by_Liz_Welsh_06.jpg"
   }
  ],
- "top-tunic": [
-  {
-   "image": "g_top_tunic_1",
-   "title": "Бежевая туника без рукавов на манекене",
-   "match": "similar",
-   "credit": "Beige crepe tunic and trusers by Teni, Aba and Tiwa Sagoe of Clan.jpg — Brighton Museums, CC BY-SA 2.0 · https://commons.wikimedia.org/wiki/File:Beige_crepe_tunic_and_trusers_by_Teni,_Aba_and_Tiwa_Sagoe_of_Clan.jpg"
-  },
-  {
-   "image": "g_top_tunic_2",
-   "title": "Туника-рубашка, историческая (коптская)",
-   "match": "similar",
-   "credit": "Coptic - Tunic - Walters 83484.jpg — Coptic\n\nByzantine, Public domain · https://commons.wikimedia.org/wiki/File:Coptic_-_Tunic_-_Walters_83484.jpg"
-  },
-  {
-   "image": "g_top_tunic_3",
-   "title": "Белая льняная туника на вешалке",
-   "match": "exact",
-   "credit": "Tunika aus Leinen Linen Tunic — Hiltibold, CC BY 2.0 · https://www.flickr.com/photos/74491792@N08/13758364285"
-  },
-  {
-   "image": "g_top_tunic_4",
-   "title": "Льняная туника в полоску с воротником, на модели",
-   "match": "exact",
-   "credit": "The Martha tunic, pictured in a green stripe, is made from the best linen we could get our hands on. The fabric and silhouette makes The Martha a vers — Tradlands, CC BY 2.0 · https://www.flickr.com/photos/87743767@N07/28902153506"
-  },
-  {
-   "image": "g_top_tunic_5",
-   "title": "Туника в полоску на модели, вид спереди",
-   "match": "exact",
-   "credit": "The best-selling Martha tunic in new colors, Green Stripe and Indigo. We partnered with the best mill to develop a rich range of linen options. — Tradlands, CC BY 2.0 · https://www.flickr.com/photos/87743767@N07/27162266264"
-  }
- ],
  "top-wrap": [
   {
    "image": "g_top_wrap_1",
@@ -321,51 +290,13 @@ export const NEW_GALLERY = {
    "image": "g_top_shell_1",
    "title": "Винтажная цветочная блузка без рукавов",
    "match": "exact",
-   "credit": "Blouse (AM 2015.51.3-1).jpg — Unknown authorUnknown author, CC BY 4.0 · https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-1).jpg"
+   "credit": "Blouse (AM 2015.51.3-1).jpg — Unknown author, CC BY 4.0 · https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-1).jpg"
   },
   {
    "image": "g_top_shell_2",
    "title": "Винтажная блузка без рукавов с рюшами, плоская раскладка",
    "match": "exact",
-   "credit": "Blouse (AM 2015.51.3-2).jpg — Unknown authorUnknown author, CC BY 4.0 · https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-2).jpg"
-  }
- ],
- "top-tank-knit": [
-  {
-   "image": "g_top_tank_knit_1",
-   "title": "Жёлтая трикотажная майка",
-   "match": "exact",
-   "credit": "Tagless yellow shirt.jpg — Talinee, CC BY-SA 3.0 · https://commons.wikimedia.org/wiki/File:Tagless_yellow_shirt.jpg"
-  },
-  {
-   "image": "g_top_tank_knit_2",
-   "title": "Белая майка на вешалке",
-   "match": "exact",
-   "credit": "A white tank top with clothes stand in the building.jpg — Peachyeung316, CC BY-SA 4.0 · https://commons.wikimedia.org/wiki/File:A_white_tank_top_with_clothes_stand_in_the_building.jpg"
-  },
-  {
-   "image": "g_top_tank_knit_3",
-   "title": "Белая майка-сингл на манекене",
-   "match": "exact",
-   "credit": "Singlet (AM 2010.1.22).jpg — Unknown authorUnknown author, CC BY 4.0 · https://commons.wikimedia.org/wiki/File:Singlet_(AM_2010.1.22).jpg"
-  },
-  {
-   "image": "g_top_tank_knit_4",
-   "title": "Вязаная майка с V-образным вырезом, вид спереди",
-   "match": "exact",
-   "credit": "Tank Top Front — whiper, CC BY-SA 2.0 · https://www.flickr.com/photos/34413323@N00/5627526516"
-  },
-  {
-   "image": "g_top_tank_knit_5",
-   "title": "Вязаная майка без рукавов, плоская выкладка",
-   "match": "exact",
-   "credit": "Blocking Tank — Stevie Rocco, CC BY 2.0 · https://www.flickr.com/photos/98336893@N00/3614890969"
-  },
-  {
-   "image": "g_top_tank_knit_6",
-   "title": "Вязаная майка с V-вырезом на столе",
-   "match": "exact",
-   "credit": "W Tank Top — Linda N., CC BY 2.0 · https://www.flickr.com/photos/22748341@N00/148451480"
+   "credit": "Blouse (AM 2015.51.3-2).jpg — Unknown author, CC BY 4.0 · https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-2).jpg"
   }
  ],
  "trousers-culottes": [
@@ -388,6 +319,26 @@ export const NEW_GALLERY = {
    "title": "Чёрное облегающее платье на манекене (Emma Knuckey)",
    "match": "similar",
    "credit": "Black silk dress by Emma Knuckey.jpg — Museum photographer, dress by Emma Knuckey, CC BY 4.0 · https://commons.wikimedia.org/wiki/File:Black_silk_dress_by_Emma_Knuckey.jpg"
+  }
+ ],
+ "top-tank-knit": [
+  {
+   "image": "g_top_tank_knit_1",
+   "title": "Вязаная майка с V-образным вырезом, вид спереди",
+   "match": "exact",
+   "credit": "Tank Top Front — whiper, CC BY-SA 2.0 · https://www.flickr.com/photos/34413323@N00/5627526516"
+  },
+  {
+   "image": "g_top_tank_knit_2",
+   "title": "Вязаная майка без рукавов, плоская выкладка",
+   "match": "exact",
+   "credit": "Blocking Tank — Stevie Rocco, CC BY 2.0 · https://www.flickr.com/photos/98336893@N00/3614890969"
+  },
+  {
+   "image": "g_top_tank_knit_3",
+   "title": "Вязаная майка с V-вырезом на столе",
+   "match": "exact",
+   "credit": "W Tank Top — Linda N., CC BY 2.0 · https://www.flickr.com/photos/22748341@N00/148451480"
   }
  ],
  "mens-henley": [
@@ -602,6 +553,26 @@ export const NEW_GALLERY = {
    "credit": "File:Jeans for men.jpg — Honeyhuyue, Public domain · https://commons.wikimedia.org/wiki/File:Jeans_for_men.jpg"
   }
  ],
+ "top-tunic": [
+  {
+   "image": "g_top_tunic_1",
+   "title": "Белая льняная туника на вешалке",
+   "match": "exact",
+   "credit": "Tunika aus Leinen Linen Tunic — Hiltibold, CC BY 2.0 · https://www.flickr.com/photos/74491792@N08/13758364285"
+  },
+  {
+   "image": "g_top_tunic_2",
+   "title": "Льняная туника в полоску с воротником, на модели",
+   "match": "exact",
+   "credit": "The Martha tunic, pictured in a green stripe, is made from the best linen we could get our hands on. The fabric and silhouette makes The Martha a vers — Tradlands, CC BY 2.0 · https://www.flickr.com/photos/87743767@N07/28902153506"
+  },
+  {
+   "image": "g_top_tunic_3",
+   "title": "Туника в полоску на модели, вид спереди",
+   "match": "exact",
+   "credit": "The best-selling Martha tunic in new colors, Green Stripe and Indigo. We partnered with the best mill to develop a rich range of linen options. — Tradlands, CC BY 2.0 · https://www.flickr.com/photos/87743767@N07/27162266264"
+  }
+ ],
  "mens-cargo-pants": [
   {
    "image": "g_mens_cargo_pants_1",
@@ -790,12 +761,6 @@ export const NEW_GALLERY = {
    "title": "Длинный кейп на манекене",
    "match": "similar",
    "credit": "Camp - Notes on Fashion at the Met - Burberry rainbow cape (73854).jpg — Rhododendrites, CC BY-SA 4.0 · https://commons.wikimedia.org/wiki/File:Camp_-_Notes_on_Fashion_at_the_Met_-_Burberry_rainbow_cape_(73854).jpg"
-  },
-  {
-   "image": "g_outer_cape_3",
-   "title": "Короткая накидка-кейплет с воротником-стойкой",
-   "match": "similar",
-   "credit": "Black Embroidered Capelet.jpg — Unknown authorUnknown author, Attribution · https://commons.wikimedia.org/wiki/File:Black_Embroidered_Capelet.jpg"
   }
  ],
  "outer-quilted-vest": [
@@ -808,50 +773,50 @@ export const NEW_GALLERY = {
  ],
  "shorts-bermuda-women": [
   {
-   "useImage": "girls_shorts",
-   "title": "Шорты (близкий крой — своего снимка бермуд нет)",
-   "match": "similar",
-   "credit": ""
+   "image": "g_shorts_bermuda_women_1",
+   "title": "Жёлтые бермуды до колена с отворотом (классический крой)",
+   "match": "exact",
+   "credit": "Yellow Bermuda shorts1.jpg — Lee & Chantelle McArthur, CC BY-SA 2.5 · https://commons.wikimedia.org/wiki/File:Yellow_Bermuda_shorts1.jpg"
   }
  ],
  "dress-polo": [
   {
-   "useImage": "dress_tshirt",
-   "title": "Платье-футболка (близкий крой — снимка платья-поло нет)",
-   "match": "similar",
-   "credit": ""
+   "image": "g_dress_polo_1",
+   "title": "Платье-поло Lacoste, музейный образец (США, ок. 1970)",
+   "match": "exact",
+   "credit": "Lacoste Dress Worn by Dolly Mandel (page 1).jpg — Lacoste (Firm); Missouri Historical Society / DPLA, Public domain · https://commons.wikimedia.org/wiki/File:Lacoste_Dress_Worn_by_Dolly_Mandel_-_DPLA_-_f9e264c7dc0b448c2f8d1713575210cd_(page_1).jpg"
   }
  ],
  "mens-shirt-camp": [
   {
-   "useImage": "mens_shirt_short",
-   "title": "Мужская рубашка с коротким рукавом (близкий крой)",
-   "match": "similar",
-   "credit": ""
+   "image": "g_mens_shirt_camp_1",
+   "title": "Розовая гавайка с отложным воротником (на вешалке)",
+   "match": "exact",
+   "credit": "Pink Coral Aloha Shirt from HM.jpg — Peachyeung316, CC BY-SA 4.0 · https://commons.wikimedia.org/wiki/File:Pink_Coral_Aloha_Shirt_from_HM.jpg"
   }
  ],
  "skirt-tulip": [
   {
-   "useImage": "skirt_circle_half",
-   "title": "Юбка со сборкой по подолу (близкий силуэт — снимка тюльпана нет)",
+   "image": "g_skirt_tulip_1",
+   "title": "Юбка-«пуф» в ансамбле Dior (силуэт юбки-тюльпана, манекен)",
    "match": "similar",
-   "credit": ""
+   "credit": "1994-5 Fall-Winter cocktail dress by Gianfranco Ferre for Dior.jpg — Staff photographer, Rhode Island School of Design Museum, CC0 · https://commons.wikimedia.org/wiki/File:1994-5_Fall-Winter_cocktail_dress_by_Gianfranco_Ferre_for_Dior.jpg"
   }
  ],
  "knit-hoodie-women": [
   {
-   "useImage": "g_mens_hoodie_1",
-   "title": "Худи с капюшоном и карманом-кенгуру (крой унисекс, фото мужского)",
-   "match": "similar",
-   "credit": ""
+   "image": "g_knit_hoodie_women_1",
+   "title": "Женское худи adidas (вид спереди, на белом)",
+   "match": "exact",
+   "credit": "adidas Women's WOMEN D SLEEK TREFOIL HOODIE W E81383 — adifansnet, CC BY-SA 2.0 · https://www.flickr.com/photos/35301442@N07/3706215525"
   }
  ],
  "knit-sweatshirt-women": [
   {
-   "useImage": "g_mens_sweatshirt_1",
-   "title": "Свитшот (крой унисекс, фото мужского)",
-   "match": "similar",
-   "credit": ""
+   "image": "g_knit_sweatshirt_women_1",
+   "title": "Женский свитшот с контрастными рукавами",
+   "match": "exact",
+   "credit": "Asvivid Womens Color Block Crewneck Long Sleeve Pullover Sweatshirt Tunic Tops — shop8447, CC0 1.0 · https://www.flickr.com/photos/185514373@N06/49061476311"
   }
  ]
 };
@@ -894,16 +859,11 @@ export const NEW_CREDITS = [
  "jumpsuit-women: «Jumpsuit with pleated legs - rear.jpg» — Tobias ToMar Maier, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Jumpsuit_with_pleated_legs_-_rear.jpg",
  "jumpsuit-women: «Red Jumpsuit 2017.jpg» — Toglenn, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Red_Jumpsuit_2017.jpg",
  "jumpsuit-women: «Young woman wearing a strapless jumpsuit - photograph by Liz Welsh 06.jpg» — Liz Welsh, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Young_woman_wearing_a_strapless_jumpsuit_-_photograph_by_Liz_Welsh_06.jpg",
- "top-tunic: «Beige crepe tunic and trusers by Teni, Aba and Tiwa Sagoe of Clan.jpg» — Brighton Museums, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Beige_crepe_tunic_and_trusers_by_Teni,_Aba_and_Tiwa_Sagoe_of_Clan.jpg",
- "top-tunic: «Coptic - Tunic - Walters 83484.jpg» — Coptic\n\nByzantine, Public domain, https://commons.wikimedia.org/wiki/File:Coptic_-_Tunic_-_Walters_83484.jpg",
  "top-wrap: «Bra shirt and same with viscose wrap dress.jpg» — Tobias \"ToMar\" Maier, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Bra_shirt_and_same_with_viscose_wrap_dress.jpg",
  "top-kimono-blouse: «Met: Coat» — Iida & Co./Takashimaya, CC0, https://www.metmuseum.org/art/collection/search/83924",
  "top-kimono-blouse: «Cotton abacá blended Kimono rear4.jpg» — unknown, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Cotton_abac%C3%A1_blended_Kimono_rear4.jpg",
- "top-shell: «Blouse (AM 2015.51.3-1).jpg» — Unknown authorUnknown author, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-1).jpg",
- "top-shell: «Blouse (AM 2015.51.3-2).jpg» — Unknown authorUnknown author, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-2).jpg",
- "top-tank-knit: «Tagless yellow shirt.jpg» — Talinee, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Tagless_yellow_shirt.jpg",
- "top-tank-knit: «A white tank top with clothes stand in the building.jpg» — Peachyeung316, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:A_white_tank_top_with_clothes_stand_in_the_building.jpg",
- "top-tank-knit: «Singlet (AM 2010.1.22).jpg» — Unknown authorUnknown author, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Singlet_(AM_2010.1.22).jpg",
+ "top-shell: «Blouse (AM 2015.51.3-1).jpg» — Unknown author, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-1).jpg",
+ "top-shell: «Blouse (AM 2015.51.3-2).jpg» — Unknown author, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-2).jpg",
  "trousers-culottes: «Culottes, long (AM 2005.65.1-1).jpg» — Emma Knuckey, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Culottes,_long_(AM_2005.65.1-1).jpg",
  "trousers-culottes: «Broekrok merk Cos juli 2017.jpg» — Ellywa, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Broekrok_merk_Cos_juli_2017.jpg",
  "dress-bodycon-sleeve: «Black silk dress by Emma Knuckey.jpg» — Museum photographer, dress by Emma Knuckey, CC BY 4.0, https://commons.wikimedia.org/wiki/File:Black_silk_dress_by_Emma_Knuckey.jpg",
@@ -969,8 +929,13 @@ export const NEW_CREDITS = [
  "top-bardot: «Exlura Women's Off Shoulder Batwing Sleeve Ribbed Shirt Loose Pullover Tops» — shop8447, CC0 1.0, https://www.flickr.com/photos/185514373@N06/49062620472",
  "outer-bolero: «Dress with circle skirt and bolero jacket - neutral standing pose.jpg» — Tobias ToMar Maier, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Dress_with_circle_skirt_and_bolero_jacket_-_neutral_standing_pose.jpg",
  "outer-poncho: «2018 06 24 poncho and hair colour matched.jpg» — Tobias \"ToMar\" Maier, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:2018_06_24_poncho_and_hair_colour_matched.jpg",
- "outer-cape: «Woman's Cape with Hood LACMA M.67.8.29.jpg» — —, Public domain, https://commons.wikimedia.org/wiki/File:Woman%27s_Cape_with_Hood_LACMA_M.67.8.29.jpg",
+ "outer-cape: «Woman's Cape with Hood LACMA M.67.8.29.jpg» — автор не указан, Public domain, https://commons.wikimedia.org/wiki/File:Woman%27s_Cape_with_Hood_LACMA_M.67.8.29.jpg",
  "outer-cape: «Camp - Notes on Fashion at the Met - Burberry rainbow cape (73854).jpg» — Rhododendrites, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Camp_-_Notes_on_Fashion_at_the_Met_-_Burberry_rainbow_cape_(73854).jpg",
- "outer-cape: «Black Embroidered Capelet.jpg» — Unknown authorUnknown author, Attribution, https://commons.wikimedia.org/wiki/File:Black_Embroidered_Capelet.jpg",
- "outer-quilted-vest: «Adidas Helionic Down vest.jpg» — Adenosine Triphosphate, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Adidas_Helionic_Down_vest.jpg"
+ "outer-quilted-vest: «Adidas Helionic Down vest.jpg» — Adenosine Triphosphate, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Adidas_Helionic_Down_vest.jpg",
+ "shorts-bermuda-women: «Yellow Bermuda shorts1.jpg» — Lee & Chantelle McArthur, CC BY-SA 2.5, https://commons.wikimedia.org/wiki/File:Yellow_Bermuda_shorts1.jpg",
+ "dress-polo: «Lacoste Dress Worn by Dolly Mandel (page 1).jpg» — Lacoste (Firm); Missouri Historical Society / DPLA, Public domain, https://commons.wikimedia.org/wiki/File:Lacoste_Dress_Worn_by_Dolly_Mandel_-_DPLA_-_f9e264c7dc0b448c2f8d1713575210cd_(page_1).jpg",
+ "mens-shirt-camp: «Pink Coral Aloha Shirt from HM.jpg» — Peachyeung316, CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Pink_Coral_Aloha_Shirt_from_HM.jpg",
+ "skirt-tulip: «1994-5 Fall-Winter cocktail dress by Gianfranco Ferre for Dior.jpg» — Staff photographer, Rhode Island School of Design Museum, CC0, https://commons.wikimedia.org/wiki/File:1994-5_Fall-Winter_cocktail_dress_by_Gianfranco_Ferre_for_Dior.jpg",
+ "knit-hoodie-women: «adidas Women's WOMEN D SLEEK TREFOIL HOODIE W E81383» — adifansnet, CC BY-SA 2.0, https://www.flickr.com/photos/35301442@N07/3706215525",
+ "knit-sweatshirt-women: «Asvivid Womens Color Block Crewneck Long Sleeve Pullover Sweatshirt Tunic Tops» — shop8447, CC0 1.0, https://www.flickr.com/photos/185514373@N06/49061476311"
 ];

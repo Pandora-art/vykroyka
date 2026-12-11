@@ -407,28 +407,6 @@
   "origTitle": "Young woman wearing a strapless jumpsuit - photograph by Liz Welsh 06.jpg"
  },
  {
-  "id": "top-tunic",
-  "file": "top-tunic__1.jpg",
-  "title": "Бежевая туника без рукавов на манекене",
-  "match": "similar",
-  "note": "Туника с брюками на манекене",
-  "author": "Brighton Museums",
-  "license": "CC BY-SA 2.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Beige_crepe_tunic_and_trusers_by_Teni,_Aba_and_Tiwa_Sagoe_of_Clan.jpg",
-  "origTitle": "Beige crepe tunic and trusers by Teni, Aba and Tiwa Sagoe of Clan.jpg"
- },
- {
-  "id": "top-tunic",
-  "file": "top-tunic__2.jpg",
-  "title": "Туника-рубашка, историческая (коптская)",
-  "match": "similar",
-  "note": "Историческая туника прямого кроя с рукавами",
-  "author": "Coptic\n\nByzantine",
-  "license": "Public domain",
-  "source": "https://commons.wikimedia.org/wiki/File:Coptic_-_Tunic_-_Walters_83484.jpg",
-  "origTitle": "Coptic - Tunic - Walters 83484.jpg"
- },
- {
   "id": "top-wrap",
   "file": "top-wrap__1.jpg",
   "title": "Малиновая блузка с запахом на манекене",
@@ -467,7 +445,7 @@
   "title": "Винтажная цветочная блузка без рукавов",
   "match": "exact",
   "note": "",
-  "author": "Unknown authorUnknown author",
+  "author": "Unknown author",
   "license": "CC BY 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-1).jpg",
   "origTitle": "Blouse (AM 2015.51.3-1).jpg"
@@ -478,43 +456,10 @@
   "title": "Винтажная блузка без рукавов с рюшами, плоская раскладка",
   "match": "exact",
   "note": "",
-  "author": "Unknown authorUnknown author",
+  "author": "Unknown author",
   "license": "CC BY 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Blouse_(AM_2015.51.3-2).jpg",
   "origTitle": "Blouse (AM 2015.51.3-2).jpg"
- },
- {
-  "id": "top-tank-knit",
-  "file": "top-tank-knit__1.jpg",
-  "title": "Жёлтая трикотажная майка",
-  "match": "exact",
-  "note": "",
-  "author": "Talinee",
-  "license": "CC BY-SA 3.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Tagless_yellow_shirt.jpg",
-  "origTitle": "Tagless yellow shirt.jpg"
- },
- {
-  "id": "top-tank-knit",
-  "file": "top-tank-knit__2.jpg",
-  "title": "Белая майка на вешалке",
-  "match": "exact",
-  "note": "",
-  "author": "Peachyeung316",
-  "license": "CC BY-SA 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:A_white_tank_top_with_clothes_stand_in_the_building.jpg",
-  "origTitle": "A white tank top with clothes stand in the building.jpg"
- },
- {
-  "id": "top-tank-knit",
-  "file": "top-tank-knit__3.jpg",
-  "title": "Белая майка-сингл на манекене",
-  "match": "exact",
-  "note": "",
-  "author": "Unknown authorUnknown author",
-  "license": "CC BY 4.0",
-  "source": "https://commons.wikimedia.org/wiki/File:Singlet_(AM_2010.1.22).jpg",
-  "origTitle": "Singlet (AM 2010.1.22).jpg"
  },
  {
   "id": "trousers-culottes",
@@ -1237,7 +1182,7 @@
   "title": "Женская накидка-кейп с капюшоном (музейный образец)",
   "match": "exact",
   "note": "",
-  "author": "",
+  "author": "автор не указан",
   "license": "Public domain",
   "source": "https://commons.wikimedia.org/wiki/File:Woman%27s_Cape_with_Hood_LACMA_M.67.8.29.jpg",
   "origTitle": "Woman's Cape with Hood LACMA M.67.8.29.jpg"
@@ -1254,17 +1199,6 @@
   "origTitle": "Camp - Notes on Fashion at the Met - Burberry rainbow cape (73854).jpg"
  },
  {
-  "id": "outer-cape",
-  "file": "outer-cape__3.jpg",
-  "title": "Короткая накидка-кейплет с воротником-стойкой",
-  "match": "similar",
-  "note": "Укороченный вариант кейпа (кейплет)",
-  "author": "Unknown authorUnknown author",
-  "license": "Attribution",
-  "source": "https://commons.wikimedia.org/wiki/File:Black_Embroidered_Capelet.jpg",
-  "origTitle": "Black Embroidered Capelet.jpg"
- },
- {
   "id": "outer-quilted-vest",
   "file": "outer-quilted-vest__1.jpg",
   "title": "Стёганый жилет на молнии с капюшоном",
@@ -1274,5 +1208,71 @@
   "license": "CC BY-SA 4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Adidas_Helionic_Down_vest.jpg",
   "origTitle": "Adidas Helionic Down vest.jpg"
+ },
+ {
+  "id": "shorts-bermuda-women",
+  "file": "shorts-bermuda-women__1.jpg",
+  "title": "Жёлтые бермуды до колена с отворотом (классический крой)",
+  "match": "exact",
+  "note": "",
+  "author": "Lee & Chantelle McArthur",
+  "license": "CC BY-SA 2.5",
+  "source": "https://commons.wikimedia.org/wiki/File:Yellow_Bermuda_shorts1.jpg",
+  "origTitle": "Yellow Bermuda shorts1.jpg"
+ },
+ {
+  "id": "dress-polo",
+  "file": "dress-polo__1.jpg",
+  "title": "Платье-поло Lacoste, музейный образец (США, ок. 1970)",
+  "match": "exact",
+  "note": "",
+  "author": "Lacoste (Firm); Missouri Historical Society / DPLA",
+  "license": "Public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:Lacoste_Dress_Worn_by_Dolly_Mandel_-_DPLA_-_f9e264c7dc0b448c2f8d1713575210cd_(page_1).jpg",
+  "origTitle": "Lacoste Dress Worn by Dolly Mandel (page 1).jpg"
+ },
+ {
+  "id": "mens-shirt-camp",
+  "file": "mens-shirt-camp__1.jpg",
+  "title": "Розовая гавайка с отложным воротником (на вешалке)",
+  "match": "exact",
+  "note": "",
+  "author": "Peachyeung316",
+  "license": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Pink_Coral_Aloha_Shirt_from_HM.jpg",
+  "origTitle": "Pink Coral Aloha Shirt from HM.jpg"
+ },
+ {
+  "id": "skirt-tulip",
+  "file": "skirt-tulip__1.jpg",
+  "title": "Юбка-«пуф» в ансамбле Dior (силуэт юбки-тюльпана, манекен)",
+  "match": "similar",
+  "note": "Своего снимка юбки-тюльпана нет; крупно показана юбка-«пуф» из ансамбля Dior",
+  "author": "Staff photographer, Rhode Island School of Design Museum",
+  "license": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:1994-5_Fall-Winter_cocktail_dress_by_Gianfranco_Ferre_for_Dior.jpg",
+  "origTitle": "1994-5 Fall-Winter cocktail dress by Gianfranco Ferre for Dior.jpg"
+ },
+ {
+  "id": "knit-hoodie-women",
+  "file": "knit-hoodie-women__1.jpg",
+  "title": "Женское худи adidas (вид спереди, на белом)",
+  "match": "exact",
+  "note": "",
+  "author": "adifansnet",
+  "license": "CC BY-SA 2.0",
+  "source": "https://www.flickr.com/photos/35301442@N07/3706215525",
+  "origTitle": "adidas Women's WOMEN D SLEEK TREFOIL HOODIE W E81383"
+ },
+ {
+  "id": "knit-sweatshirt-women",
+  "file": "knit-sweatshirt-women__1.jpg",
+  "title": "Женский свитшот с контрастными рукавами",
+  "match": "exact",
+  "note": "",
+  "author": "shop8447",
+  "license": "CC0 1.0",
+  "source": "https://www.flickr.com/photos/185514373@N06/49061476311",
+  "origTitle": "Asvivid Womens Color Block Crewneck Long Sleeve Pullover Sweatshirt Tunic Tops"
  }
 ]
