@@ -1,4 +1,4 @@
-; «Выкройка» — установщик для Windows 10/11 x64 (Inno Setup 6.3+).
+﻿; «Выкройка» — установщик для Windows 10/11 x64 (Inno Setup 6.3+).
 ;
 ; Обычно этот файл компилируется не вручную, а командой:
 ;   node tools/package-win-installer.mjs
