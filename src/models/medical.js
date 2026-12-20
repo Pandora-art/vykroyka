@@ -175,27 +175,28 @@ function buildSkirtedShirtDress(ctx, o = {}) {
     // Юбка А-силуэта без сборки: два одинаковых полотнища (перед и спинка),
     // встречная складка по центру переда и втачные боковые карманы.
     const flare = o.alineFlare ?? 11;
+    const alineTop = rawWaist / 2;
     const skirt = ctx.piece({
       id: 'skirt', name: 'Юбка А-силуэта (полотнище)', qty: 2,
       note: 'Перед и спинка; на переде — встречная складка по центру, в боковых швах — карманы',
     });
     skirt.start(P(0, 0));
-    skirt.line(P(panelW, 0), { edge: 'top' });
-    skirt.line(P(panelW + flare, skirtH), { edge: 'side2' });
+    skirt.line(P(alineTop, 0), { edge: 'top' });
+    skirt.line(P(alineTop + flare, skirtH), { edge: 'side2' });
     skirt.line(P(flare, skirtH), { edge: 'hem', hem: true });
     skirt.close({ edge: 'side1' });
-    skirt.notch(P(panelW / 2, 0));
-    skirt.notch(P(panelW / 2, skirtH), 2);
-    skirt.notch(P((panelW + flare) / 2, skirtH));
-    skirt.grain(P(panelW * 0.3, 5), P(panelW * 0.3 + flare * 0.2, skirtH - 5));
-    skirt.text(P(panelW * 0.64, Math.min(10, skirtH * 0.12)), 'перед — со складкой', { size: 0.38 });
+    skirt.notch(P(alineTop / 2, 0));
+    skirt.notch(P(alineTop / 2, skirtH), 2);
+    skirt.notch(P((alineTop + flare) / 2, skirtH));
+    skirt.grain(P(alineTop * 0.3, 5), P(alineTop * 0.3 + flare * 0.2, skirtH - 5));
+    skirt.text(P(alineTop * 0.64, Math.min(10, skirtH * 0.12)), 'перед — со складкой', { size: 0.38 });
 
     if (p.pockets) {
       const ya = skirtH * 0.08;
       const yb = skirtH * 0.27;
-      const xa = panelW + flare * (ya / skirtH);
-      const xb = panelW + flare * (yb / skirtH);
-      const inset = Math.min(4.5, panelW * 0.16 + 1.2);
+      const xa = alineTop + flare * (ya / skirtH);
+      const xb = alineTop + flare * (yb / skirtH);
+      const inset = Math.min(4.5, alineTop * 0.16 + 1.2);
       skirt.guide([P(xa, ya), P(xb - inset, yb)], { style: 'solid', label: 'вход в карман' });
       skirt.notch(P(xa, ya), 1);
       skirt.dot(P(xb - inset, yb), { kind: 'cross', r: 0.35 });
@@ -208,9 +209,9 @@ function buildSkirtedShirtDress(ctx, o = {}) {
     });
     out.matches.push({ a: 'skirt.side1', b: 'skirt.side2', tol: 0.05, label: 'Боковые срезы юбки' });
     out.checks.push({ name: 'Длина изделия от плеча', got: t.m.yBottom + skirtH, want: p.length, tol: 1.5 });
-    out.notes.push(`Юбка А-силуэта: ${r1(panelW)} см по талии, ${r1(panelW + flare)} см по низу, высота ${r1(skirtH)} см, 2 полотнища.`);
+    out.notes.push(`Юбка А-силуэта: ${r1(alineTop)} см по талии, ${r1(alineTop + flare)} см по низу, высота ${r1(skirtH)} см, 2 полотнища.`);
 
-    const pleatW = Math.round(Math.min(16, Math.max(10, panelW * 0.3)) * 10) / 10;
+    const pleatW = Math.round(Math.min(16, Math.max(10, alineTop * 0.3)) * 10) / 10;
     const pleat = ctx.rect(
       {
         id: 'box-pleat', name: 'Встречная складка переда', qty: 1,
@@ -451,28 +452,28 @@ const models = [
     category: 'medical-dresses',
     audience: ['women'],
     level: 2,
-    summary: 'Платье-халат с отложным воротником, скрытой планкой, длинным рукавом и боковыми карманами — по пятому фото',
+    summary: 'Платье-халат с отложным воротником, длинным рукавом, юбкой А-силуэта со встречной складкой и боковыми карманами — по пятому фото',
     measures: MEASURES,
     hem: 3,
     optionPhotos: ['functionalPeplum'],
     params: [
       lengthParam(0.59, 'От высшей точки плеча до низа. По фото — длина до колена.'),
       sleeveParam('long'),
-      { id: 'pockets', label: 'Боковые накладные карманы', type: 'bool', default: true, help: 'Два больших накладных кармана с косым входом на юбке.' },
+      { id: 'pockets', label: 'Боковые карманы в швах', type: 'bool', default: true, help: 'Два втачных кармана в боковых швах юбки с косым входом и мешковиной из подкладочной ткани.' },
       PEPLUM_PARAM,
     ],
     info: medicalInfo({
       fabrics: 'Плотный хлопок, саржа, смесовая медицинская ткань. Ткань должна держать форму и не просвечивать.',
-      notions: 'Пуговицы 8 шт. для скрытой планки, клеевой флизелин для воротника, планки и манжет, потайная кнопка, нитки в тон.',
+      notions: 'Потайная молния 45–50 см для левого бокового шва, клеевой флизелин для воротника, обтачки пройм и манжет, потайной крючок у воротника, нитки в тон.',
       steps: [
-        'Продублируйте флизелином стойку и отлёт воротника, планку и манжеты.',
-        'Стачайте вытачки полочки и спинки; обработайте середину переда накладной планкой с потайными петлями.',
-        'Притачайте воротник, стачайте плечевые и боковые швы, втачайте длинные рукава с манжетами.',
-        'Нашейте на юбку два кармана с косым входом, при необходимости — до стачивания боковых швов.',
-        'Подогните низ изделия; застегните скрытую планку.',
+        'Продублируйте флизелином стойку и отлёт воротника, обтачку пройм и манжеты.',
+        'Стачайте вытачки полочки и спинки лифа, плечевые швы; притачайте воротник.',
+        'Стачайте боковые швы лифа, втачайте рукава с манжетами; в левом боковом шве оставьте место для потайной молнии.',
+        'Соберите юбку: стачайте боковые швы, оставив входы в карманы, притачайте мешковины; вставьте встречную складку по центру переда.',
+        'Притачайте юбку к лифу, вшейте потайную молнию, подогните низ изделия.',
       ],
     }),
-    build: (ctx) => buildTailoredShirtDress(ctx, { chestEase: 6, waistEase: 4, flare: 2.5 }),
+    build: (ctx) => buildTailoredShirtDress(ctx, { chestEase: 6, waistEase: 4, alineFlare: 11 }),
   },
   {
     id: 'med-dress-wrap-collar',
