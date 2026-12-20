@@ -89,7 +89,10 @@ for (const id of MED_IDS) {
     ok(tie && tie.cuts.length === 1 && tie.cuts[0].qty === 2, `${id}, ${sz.size}: у баски должно быть 2 завязки`);
     ok(panel && panel.cuts.some((c) => c.fold), `${id}, ${sz.size}: полотнище баски должно кроиться на сгибе`);
     ok(on.pieces.length === off.pieces.length + 4, `${id}, ${sz.size}: баска должна добавлять ровно 4 вида деталей`);
-    ok(on.matches.length === off.matches.length + 2, `${id}, ${sz.size}: у баски должно быть 2 проверяемых соединения`);
+    const peplumMatches = on.matches.filter((x) => /баск|завязк|пояса/i.test(String(x.label || '')));
+    ok(peplumMatches.some((x) => /Верх баски ↔ пояс/.test(x.label)), `${id}, ${sz.size}: нет проверки соединения полотнища с поясом`);
+    ok(peplumMatches.some((x) => /Концы пояса ↔ завязки/.test(x.label)), `${id}, ${sz.size}: нет проверки соединения пояса с завязками`);
+    ok(on.matches.length > off.matches.length, `${id}, ${sz.size}: у баски нет проверяемых соединений`);
     ok(evaluateMatches(on.pieces, on.matches).every((x) => x.ok), `${id}, ${sz.size}: не сходятся швы в варианте с баской`);
     ok(evaluateChecks(on.checks).every((x) => x.ok), `${id}, ${sz.size}: не прошли контрольные числа в варианте с баской`);
     ok(

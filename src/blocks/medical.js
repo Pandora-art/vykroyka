@@ -189,9 +189,9 @@ export function functionalPeplum(ctx, o = {}) {
   panel.grain(P(topHalf * 0.35, 4), P(topHalf * 0.35, len - 3));
 
   // Карманы одинаковые, по одному на каждой половине переда; контур-подсказка на полотнище.
-  const pocketW = Math.round(clamp(topHalf * 0.46, 11, 15) * 10) / 10;
-  const pocketH = Math.round(clamp(len - 6, 13, 18) * 10) / 10;
-  const pocketTop = Math.round(Math.max(4.5, len * 0.22) * 10) / 10;
+  const pocketW = Math.round(clamp(topHalf * 0.5, 11.5, 15) * 10) / 10;
+  const pocketH = Math.round(clamp(len * 0.58, 12, 15.5) * 10) / 10;
+  const pocketTop = Math.round(Math.max(4.2, len * 0.21) * 10) / 10;
   const pocketCx = topHalf * 0.56;
   panel.guide(
     [
@@ -223,7 +223,7 @@ export function functionalPeplum(ctx, o = {}) {
     },
     bandLen,
     stripH,
-    { top: { edge: 'top' }, bottom: { edge: 'fold', fold: true }, left: { edge: 'endL' }, right: { edge: 'endR' } },
+    { top: { edge: 'top' }, bottom: { edge: 'bottom' }, left: { edge: 'endL' }, right: { edge: 'endR' } },
   );
   band.guide([P(0, stripH / 2), P(bandLen, stripH / 2)], { style: 'dashdot', label: 'сгиб' });
   band.notch(P(bandLen / 2, 0));
@@ -239,7 +239,7 @@ export function functionalPeplum(ctx, o = {}) {
     },
     tieLen,
     stripH,
-    { top: { edge: 'top' }, bottom: { edge: 'fold', fold: true }, left: { edge: 'endL' }, right: { edge: 'endR' } },
+    { top: { edge: 'top' }, bottom: { edge: 'bottom' }, left: { edge: 'endL' }, right: { edge: 'endR' } },
   );
   tie.guide([P(0, stripH / 2), P(tieLen, stripH / 2)], { style: 'dashdot', label: 'сгиб' });
   tie.notch(P(tieLen / 2, 0));
@@ -248,6 +248,9 @@ export function functionalPeplum(ctx, o = {}) {
   pieces.push(panel, pocket, band, tie);
   matches.push({ a: 'peplum-panel.waist', mulA: 2, b: 'peplum-band.top', ease: bandOverlap, tol: 0.6, label: 'Верх баски ↔ пояс (нахлёст 4 см)' });
   matches.push({ a: ['peplum-band.endL', 'peplum-band.endR'], b: 'peplum-tie.endL', mulB: 2, tol: 0.25, label: 'Концы пояса ↔ завязки' });
+  matches.push({ a: 'peplum-band.top', b: 'peplum-band.bottom', tol: 0.05, label: 'Края пояса баски равны' });
+  matches.push({ a: 'peplum-tie.top', b: 'peplum-tie.bottom', tol: 0.05, label: 'Края завязки равны' });
+  matches.push({ a: 'peplum-tie.endL', b: 'peplum-tie.endR', tol: 0.05, label: 'Торцы завязки равны' });
   checks.push({ name: 'Ширина баски по верхнему срезу', got: panel.edgeLen('waist') * 2, want: panelTop, tol: 0.5 });
   checks.push({ name: 'Завязки достаточны для узла', got: tie.edgeLen('top'), want: tieLen, tol: 0.5 });
   notes.push(
