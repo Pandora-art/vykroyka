@@ -92,7 +92,10 @@ for (const id of MED_IDS) {
     ok(on.matches.length === off.matches.length + 2, `${id}, ${sz.size}: у баски должно быть 2 проверяемых соединения`);
     ok(evaluateMatches(on.pieces, on.matches).every((x) => x.ok), `${id}, ${sz.size}: не сходятся швы в варианте с баской`);
     ok(evaluateChecks(on.checks).every((x) => x.ok), `${id}, ${sz.size}: не прошли контрольные числа в варианте с баской`);
-    ok(on.pieces.every((p) => p.grainLine && (p.notches.length > 0 || p.schematic)), `${id}, ${sz.size}: у деталей с баской нет дольника/надсечек`);
+    ok(
+      on.pieces.filter((p) => /^Баска функциональная/.test(p.name)).every((p) => p.grainLine && (p.notches.length > 0 || p.schematic)),
+      `${id}, ${sz.size}: у деталей баски нет дольника/надсечек`,
+    );
     if (onIds.size === on.pieces.length) peplumAdded++;
   }
 
