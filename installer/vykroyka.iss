@@ -1,4 +1,4 @@
-﻿; «Выкройка» — установщик для Windows 10/11 x64 (Inno Setup 6.3+).
+; «Выкройка» — установщик для Windows 10/11 x64 (Inno Setup 6.3+).
 ;
 ; Обычно этот файл компилируется не вручную, а командой:
 ;   node tools/package-win-installer.mjs
@@ -21,6 +21,9 @@
 #endif
 #ifndef DocsDir
   #define DocsDir "..\.cache\build\installer\docs"
+#endif
+#ifndef IconFile
+  #define IconFile "..\assets\icons\icon.ico"
 #endif
 
 #define AppName "Выкройка"
@@ -63,7 +66,7 @@ MinVersion=10.0.17763
 
 OutputDir={#OutputDir}
 OutputBaseFilename=Vykroyka-Setup-{#AppVersion}-x64
-SetupIconFile=..\assets\icons\icon.ico
+SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
 
@@ -94,7 +97,7 @@ Source: "{#DocsDir}\*"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExeName}"; Comment: "Выкройки одежды по вашим меркам"
 Name: "{group}\Руководство пользователя"; Filename: "{app}\ЧИТАЙ-МЕНЯ.txt"; WorkingDir: "{app}"
-Name: "{group}\Удалить {#AppName}"; Filename: "{uninstallexe}"; Comment: "Удалить программу с этого компьютера"
+Name: "{group}\Удалить Выкройку"; Filename: "{uninstallexe}"; Comment: "Удалить программу с этого компьютера"
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExeName}"; Comment: "Выкройки одежды по вашим меркам"; Tasks: desktopicon
 
 [Run]

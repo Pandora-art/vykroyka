@@ -1,19 +1,21 @@
 // Одна команда — все готовые файлы: интерфейс, приложения macOS (Apple Silicon и Intel), Windows и HTML для браузера.
-//   node tools/release.mjs                 — всё
+//   node tools/release.mjs                 — всё (на Windows — вместе с установщиком)
 //   node tools/release.mjs --skip-mac --skip-win
+//   node tools/release.mjs --skip-mac --skip-installer
 //
 // Результат в папке release/:
 //   Выкройка.app                      — приложение для Mac с Apple Silicon (запускать сразу)
 //   Выкройка.app (Intel)              — то же для Mac на Intel
 //   Vykroyka-macOS-AppleSilicon.dmg   — для установки на Mac (перетащить в «Программы»)
 //   Vykroyka-macOS-Intel.dmg          — то же для Intel
-//   Vykroyka-Windows-x64.zip          — для Windows (распаковать и запустить Vykroyka.exe)
+//   Vykroyka-Setup-<версия>-x64.exe   — установщик для Windows 10/11 x64 (собирается на Windows с Inno Setup 6)
+//   Vykroyka-Windows-x64.zip          — портативная версия для Windows (распаковать и запустить Vykroyka.exe)
 //   Vykroyka-Browser.html             — один файл для любого браузера (снимки внутри, работает офлайн)
 //   ЧИТАЙ-МЕНЯ.txt                    — короткая инструкция для человека
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, APP_NAME, APP_TITLE, YEAR, log, layout, readPkg, fmtSize } from './pack-common.mjs';
+import { ROOT, APP_NAME, APP_TITLE, YEAR, log, layout, readPkg, fmtSize, isMain } from './pack-common.mjs';
 
 const README_TEXT = `ВЫКРОЙКА — готовые выкройки по вашим меркам
 ===========================================
@@ -27,7 +29,8 @@ const README_TEXT = `ВЫКРОЙКА — готовые выкройки по �
 Для Mac на процессоре Intel (примерно до 2020 года):
     Vykroyka-macOS-Intel.dmg
 Для Windows 10/11 (64-бит):
-    Vykroyka-Windows-x64.zip
+    Vykroyka-Setup-…-x64.exe — установщик (рекомендуется)
+    Vykroyka-Windows-x64.zip — портативная версия без установки
 Если не хочется ничего устанавливать:
     Vykroyka-Browser.html  (двойной щелчок — откроется в браузере, работает без интернета)
 
@@ -41,9 +44,21 @@ const README_TEXT = `ВЫКРОЙКА — готовые выкройки по �
        xattr -cr /Applications/Выкройка.app
    После этого запускайте как обычно.
 
-КАК ЗАПУСТИТЬ НА WINDOWS
-------------------------
-1. Распакуйте архив ЦЕЛИКОМ в папку (например, на рабочий стол). Не запускайте из архива.
+КАК УСТАНОВИТЬ НА WINDOWS
+-------------------------
+Вариант 1 — установщик (рекомендуется):
+1. Запустите Vykroyka-Setup-…-x64.exe.
+2. Если появится окно «Система Windows защитила ваш компьютер»: «Подробнее» → «Выполнить в любом случае».
+3. Следуйте шагам мастера. Права администратора не нужны: программа устанавливается в папку
+   пользователя, ярлык появляется в меню «Пуск» (и на рабочем столе).
+4. В конце мастера можно сразу запустить «Выкройку».
+5. Удаление: «Параметры» → «Приложения» → «Установленные приложения» → «Выкройка» → «Удалить».
+   Или: «Пуск» → «Выкройка» → «Удалить Выкройку».
+   Мерки и настройки в %APPDATA%\\Vykroyka при удалении сохраняются.
+
+Вариант 2 — портативная версия:
+1. Распакуйте архив Vykroyka-Windows-x64.zip ЦЕЛИКОМ в папку (например, на рабочий стол).
+   Не запускайте из архива.
 2. Откройте папку Vykroyka и запустите Vykroyka.exe.
 3. Если появится окно «Система Windows защитила ваш компьютер»: «Подробнее» → «Выполнить в любом случае».
 
@@ -130,22 +145,32 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 `;
 
-export async function release({ mac = true, win = true, quiet = false } = {}) {
+export async function release({ mac = true, win = true, installer = win && process.platform === 'win32', quiet = false } = {}) {
   const L = layout();
   fs.mkdirSync(L.release, { recursive: true });
+  // Лицензии нужны уже установщику, поэтому пишем их до сборки приложений.
+  fs.writeFileSync(path.join(L.release, 'THIRD-PARTY-LICENSES.txt'), LICENSES, 'utf8');
   const t0 = Date.now();
   const done = [];
 
-  log.step('1/5 Интерфейс (один файл)');
+  log.step('1/6 Интерфейс (один файл)');
   const { build } = await import('./build.mjs');
   await build({ quiet: true });
 
-  log.step('2/5 Иконки');
-  const { buildIcons } = await import('./make-icons.mjs');
-  buildIcons({ quiet: true });
+  log.step('2/6 Иконки');
+  try {
+    const { buildIcons } = await import('./make-icons.mjs');
+    buildIcons({ quiet: true });
+  } catch (e) {
+    // В Windows без Python/PyMuPDF перерисовать PNG/ICNS нельзя. Если готовые иконки уже
+    // лежат в репозитории, упаковке они подходят — предупреждаем и продолжаем.
+    const required = ['icon.icns', 'icon.ico', 'icon-256.png'].map((f) => path.join(ROOT, 'assets', 'icons', f));
+    if (!required.every((f) => fs.existsSync(f))) throw e;
+    log.warn(`иконки уже готовы, перерисовка пропущена: ${String(e?.message || e).split('\n')[0]}`);
+  }
 
   if (mac) {
-    log.step('3/5 Приложения macOS (Apple Silicon + Intel)');
+    log.step('3/6 Приложения macOS (Apple Silicon + Intel)');
     const { packageMac } = await import('./package-mac.mjs');
     const macs = await packageMac({ arches: ['arm64', 'x64'], quiet: true });
     for (const m of macs) {
@@ -154,13 +179,21 @@ export async function release({ mac = true, win = true, quiet = false } = {}) {
   }
 
   if (win) {
-    log.step('4/5 Приложение Windows');
+    log.step('4/6 Приложение Windows (портативный zip)');
     const { packageWin } = await import('./package-win.mjs');
     const w = await packageWin({ quiet: true });
     done.push(path.basename(w.zip));
+    if (installer) {
+      log.step('5/6 Установщик Windows (Inno Setup)');
+      const { packageWinInstaller } = await import('./package-win-installer.mjs');
+      const inst = await packageWinInstaller({ quiet: true, buildPortable: false });
+      done.push(path.basename(inst.installer));
+    } else {
+      log.info('Установщик Windows пропущен (--skip-installer или сборка не на Windows).');
+    }
   }
 
-  log.step('5/5 HTML для браузера и инструкции');
+  log.step('6/6 HTML для браузера и инструкции');
   // Для браузера — отдельная сборка dist/browser.html: снимки встроены, файл самодостаточный
   // (dist/index.html читает снимки из папки photos/ и без неё работать не будет).
   const htmlSrc = L.distBrowser;
@@ -183,9 +216,13 @@ export async function release({ mac = true, win = true, quiet = false } = {}) {
   return done;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (isMain(import.meta.url)) {
   const argv = process.argv.slice(2);
-  release({ mac: !argv.includes('--skip-mac'), win: !argv.includes('--skip-win') }).catch((e) => {
+  release({
+    mac: !argv.includes('--skip-mac'),
+    win: !argv.includes('--skip-win'),
+    installer: !argv.includes('--skip-installer') && process.platform === 'win32',
+  }).catch((e) => {
     log.err(e.stack || e.message);
     process.exit(1);
   });

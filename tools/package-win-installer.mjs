@@ -148,7 +148,13 @@ export async function packageWinInstaller({ quiet = false, buildPortable = true 
   fs.rmSync(installerPath, { force: true });
 
   log.step('Inno Setup: установщик Windows');
-  const script = path.join(ROOT, 'installer', 'vykroyka.iss');
+  // ISCC ждёт UTF-8 с BOM (иначе русские строки зависят от кодовой страницы системы).
+  // Собираем копию скрипта в .cache и гарантированно ставим BOM, чтобы правки исходника
+  // из редакторов без BOM не ломали установщик.
+  const scriptSource = path.join(ROOT, 'installer', 'vykroyka.iss');
+  const script = path.join(assetsDir, 'vykroyka.iss');
+  const source = fs.readFileSync(scriptSource, 'utf8').replace(/^\ufeff/, '');
+  fs.writeFileSync(script, '\ufeff' + source.replace(/\r?\n/g, '\r\n'), 'utf8');
   run(
     iscc,
     [
@@ -157,6 +163,7 @@ export async function packageWinInstaller({ quiet = false, buildPortable = true 
       `/DOutputDir=${L.release}`,
       `/DAssetsDir=${assetsDir}`,
       `/DDocsDir=${docsDir}`,
+      `/DIconFile=${path.join(ROOT, 'assets', 'icons', 'icon.ico')}`,
       '/Qp',
       script,
     ],
