@@ -110,6 +110,39 @@
 
 Всего 206 моделей (141 прежняя + 60 новых версии 1.5 + 5 бомберов версии 1.5.1, список ниже). Женские размеры по таблице — от 38 до 66. Ширина ткани и длина отреза для расчёта задаются любыми значениями.
 
+## Сборка приложений и установщика Windows
+
+Нужны Node.js 22.12+ и npm. Для установщика `.exe` — Windows 10/11 x64 и [Inno Setup 6](https://jrsoftware.org/isdl.php) (проверено на 6.7.3). На Windows установщик собирается так:
+
+```powershell
+npm ci
+npm run win:installer
+```
+
+Команда скачает официальный Electron win32-x64 (если его ещё нет в `.cache/electron`), соберёт интерфейс, приложение, портативный zip и скомпилирует установщик:
+
+**`release/Vykroyka-Setup-<версия>-x64.exe`** — его и нужно передавать пользователям Windows.
+
+Установщик ставит программу в `%LOCALAPPDATA%\Programs\Vykroyka` без прав администратора, создаёт ярлыки в меню «Пуск» и на рабочем столе (флажок можно снять), умеет обновлять прошлую версию и удаляет себя через «Приложения». Мерки и настройки в `%APPDATA%\Vykroyka` при удалении сохраняются. Сборка не подписана сертификатом подписи кода, поэтому Windows SmartScreen может показать предупреждение.
+
+Если Inno Setup установлен в нестандартную папку, укажите компилятор:
+
+```powershell
+$env:INNO_SETUP_COMPILER = 'C:\путь\к\Inno Setup 6\ISCC.exe'
+npm run win:installer
+```
+
+Другие команды:
+
+```powershell
+npm run win:portable                  # только портативный release/Vykroyka-Windows-x64.zip
+node tools/package-win-installer.mjs --reuse-app   # пересобрать только .exe из уже готового приложения
+node tools/release.mjs --skip-mac     # все Windows-файлы, HTML для браузера и инструкции; установщик — на Windows
+node tools/release.mjs --skip-mac --skip-installer # то же без установщика
+```
+
+Скрипт установщика — `installer/vykroyka.iss`, оформление мастера — `tools/make-installer-art.mjs`, сборка — `tools/package-win-installer.mjs`.
+
 ## Проверки (как убедиться, что всё работает)
 
 ```bash
