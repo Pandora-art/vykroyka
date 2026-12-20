@@ -192,10 +192,11 @@ export function ensureElectronZip(target) {
   );
 }
 
-/** Распаковка zip. На macOS — ditto (сохраняет ссылки и права), иначе unzip. */
+/** Распаковка zip. На macOS — ditto (сохраняет ссылки и права), в Windows — встроенный tar (bsdtar), иначе unzip. */
 export function extractZip(zip, dest) {
   fs.mkdirSync(dest, { recursive: true });
   if (process.platform === 'darwin') run('/usr/bin/ditto', ['-x', '-k', zip, dest], { label: `ditto -x -k ${path.basename(zip)}` });
+  else if (process.platform === 'win32') run('tar.exe', ['-xf', zip, '-C', dest], { label: `tar -xf ${path.basename(zip)}` });
   else run('unzip', ['-q', '-o', zip, '-d', dest], { label: `unzip ${path.basename(zip)}` });
 }
 

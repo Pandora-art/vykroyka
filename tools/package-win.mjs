@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as ResEdit from 'resedit';
-import { ROOT, APP_NAME, APP_TITLE, YEAR, log, layout, ensureElectronZip, extractZip, readPkg, fmtSize, dirSize } from './pack-common.mjs';
+import { ROOT, APP_NAME, APP_TITLE, YEAR, log, layout, ensureElectronZip, extractZip, readPkg, fmtSize, dirSize, isMain } from './pack-common.mjs';
 import { buildIcons } from './make-icons.mjs';
 
 const SH = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: opts.stdio || 'pipe', ...opts });
@@ -101,7 +101,10 @@ export async function packageWin({ quiet = false } = {}) {
   fs.rmSync(work, { recursive: true, force: true });
   fs.mkdirSync(work, { recursive: true });
 
-  const icons = buildIcons({ quiet: true });
+  // Иконки лежат в репозитории. Перерисовывать их (нужен Python/PyMuPDF) при обычной
+  // упаковке не нужно — только если .ico ещё нет.
+  const icoPath = path.join(ROOT, 'assets', 'icons', 'icon.ico');
+  const icons = fs.existsSync(icoPath) ? { ico: icoPath } : buildIcons({ quiet: true });
   log.step('Electron win32-x64: распаковка');
   const zip = ensureElectronZip('win32-x64');
   extractZip(zip, work);
@@ -117,7 +120,7 @@ export async function packageWin({ quiet = false } = {}) {
   const appAsar = path.join(work, 'resources', 'app.asar');
   fs.mkdirSync(path.join(work, 'resources'), { recursive: true });
   fs.rmSync(appAsar, { force: true });
-  SH('node', [asarCli, 'pack', path.join(L.dist, 'app'), appAsar]);
+  SH(process.execPath, [asarCli, 'pack', path.join(L.dist, 'app'), appAsar]);
 
   // иконка и свойства exe
   log.step('Иконка и версия Vykroyka.exe');
@@ -146,7 +149,12 @@ export async function packageWin({ quiet = false } = {}) {
   fs.rmSync(stage, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
   fs.cpSync(work, path.join(stage, 'Vykroyka'), { recursive: true });
-  SH('zip', ['-r', '-X', '-q', zipOut, 'Vykroyka'], { cwd: stage });
+  if (process.platform === 'win32') {
+    // В Windows 10/11 есть bsdtar: ключ -a выбирает формат zip по расширению файла.
+    SH('tar.exe', ['-a', '-cf', zipOut, '-C', stage, 'Vykroyka']);
+  } else {
+    SH('zip', ['-r', '-X', '-q', zipOut, 'Vykroyka'], { cwd: stage });
+  }
 
   // рядом кладём папку для локальной проверки структуры
   const checkDir = path.join(L.release, 'Vykroyka');
@@ -158,7 +166,7 @@ export async function packageWin({ quiet = false } = {}) {
   return { zip: zipOut, dir: checkDir, size };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (isMain(import.meta.url)) {
   packageWin().catch((e) => {
     log.err(e.stack || e.message);
     process.exit(1);

@@ -8,6 +8,8 @@
   "scripts": {
     "test": "node tests/run.mjs && node tests/sewable.mjs && node tests/e2e-render.mjs && node tests/size-budget.mjs && node tests/geometry.mjs && node tests/photos-meta.mjs",
     "build": "node tools/build.mjs",
+    "win:portable": "node tools/package-win.mjs",
+    "win:installer": "node tools/package-win-installer.mjs",
     "version:sync": "node tools/sync-version.mjs",
     "smoke": "node tests/smoke-ui.mjs",
     "size": "node tests/size-budget.mjs",
