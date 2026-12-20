@@ -125,17 +125,19 @@ function addShirtFinish(ctx, out, t, o = {}) {
   });
   out.matches.push({ a: 'collar-stand.top', b: 'collar-fall.attach', tol: 0.6, label: 'Отлёт воротника ↔ стойка' });
 
-  // Накладная планка с пуговицами (для длинной модели — на всю длину переда).
-  const plen = r1(Math.max(16, o.fullPlacket ? p.length - 6.5 : t.m.yBottom - 6));
-  const pl = placket(ctx, { length: plen, width: 7 });
-  const buttons = o.buttons ?? 7;
-  for (let i = 0; i < buttons; i++) {
-    const y = r1(4 + ((plen - 8) * (buttons === 1 ? 0.5 : i / (buttons - 1))));
-    pl.button(P(3.5, y));
+  // Накладная планка с пуговицами (у модели с длинным рукавом застёжка скрыта в боковом шве).
+  if (o.placket !== false) {
+    const plen = r1(Math.max(16, t.m.yBottom - 6));
+    const pl = placket(ctx, { length: plen, width: 7 });
+    const buttons = o.buttons ?? 7;
+    for (let i = 0; i < buttons; i++) {
+      const y = r1(4 + ((plen - 8) * (buttons === 1 ? 0.5 : i / (buttons - 1))));
+      pl.button(P(3.5, y));
+    }
+    out.pieces.push(pl);
+    out.matches.push({ a: 'placket.top', b: 'placket.bottom', tol: 0.05, label: 'Длинные края планки равны' });
+    out.matches.push({ a: 'placket.left', b: 'placket.right', tol: 0.05, label: 'Торцы планки равны' });
   }
-  out.pieces.push(pl);
-  out.matches.push({ a: 'placket.top', b: 'placket.bottom', tol: 0.05, label: 'Длинные края планки равны' });
-  out.matches.push({ a: 'placket.left', b: 'placket.right', tol: 0.05, label: 'Торцы планки равны' });
 
   add(out, medSleeve(ctx, t.m, p.sleeve || o.sleeve || 'short', 'woven', {
     armRefs: ['front.armhole', 'back.armhole'],
@@ -169,57 +171,107 @@ function buildSkirtedShirtDress(ctx, o = {}) {
   const skirtTop = rawWaist * fullness;
   const panelW = skirtTop / 2;
   const skirtH = Math.max(25, p.length - t.m.yBottom);
-  const skirt = ctx.rect(
-    {
-      id: 'skirt', name: 'Юбка (полотнище в сборку)', qty: 2, schematic: true,
-      note: `Верх стянуть в сборку до ${r1(rawWaist / 2)} см; высота ${r1(skirtH)} см`,
-    },
-    panelW, skirtH,
-    { top: { edge: 'top' }, bottom: { edge: 'hem', hem: true }, left: { edge: 'side1' }, right: { edge: 'side2' } },
-  );
-  for (const f of [0.25, 0.5, 0.75]) skirt.notch(P(panelW * f, 0));
-  skirt.notch(P(panelW / 2, skirtH));
-  skirt.grain(P(panelW * 0.25, skirtH * 0.25), P(panelW * 0.25, skirtH * 0.75));
-  skirt.text(P(panelW * 0.5, Math.min(10, skirtH * 0.12)), 'сборка', { size: 0.38 });
-  out.pieces.push(skirt);
-  out.matches.push({
-    a: ['front.waist', 'back.waist'], mulA: 2, b: 'skirt.top', mulB: 2, ratio: fullness, tol: 1.2,
-    label: 'Юбка ↔ лиф по талии (сборка)',
-  });
-  out.matches.push({ a: 'skirt.side1', b: 'skirt.side2', tol: 0.05, label: 'Боковые срезы юбки' });
-  out.checks.push({ name: 'Обхват юбки по верхнему срезу', got: skirtTop, want: rawWaist * fullness, tol: 0.5 });
-  out.checks.push({ name: 'Длина изделия от плеча', got: t.m.yBottom + skirtH, want: p.length, tol: 1.5 });
-  out.notes.push(`Юбка в сборку: 2 полотнища по ${r1(panelW)} см, высота ${r1(skirtH)} см, коэффициент ${fullness}.`);
+  if (o.alineSkirt) {
+    // Юбка А-силуэта без сборки: два одинаковых полотнища (перед и спинка),
+    // встречная складка по центру переда и втачные боковые карманы.
+    const flare = o.alineFlare ?? 11;
+    const skirt = ctx.piece({
+      id: 'skirt', name: 'Юбка А-силуэта (полотнище)', qty: 2,
+      note: 'Перед и спинка; на переде — встречная складка по центру, в боковых швах — карманы',
+    });
+    skirt.start(P(0, 0));
+    skirt.line(P(panelW, 0), { edge: 'top' });
+    skirt.line(P(panelW + flare, skirtH), { edge: 'side2' });
+    skirt.line(P(flare, skirtH), { edge: 'hem', hem: true });
+    skirt.close({ edge: 'side1' });
+    skirt.notch(P(panelW / 2, 0));
+    skirt.notch(P(panelW / 2, skirtH), 2);
+    skirt.notch(P((panelW + flare) / 2, skirtH));
+    skirt.grain(P(panelW * 0.3, 5), P(panelW * 0.3 + flare * 0.2, skirtH - 5));
+    skirt.text(P(panelW * 0.64, Math.min(10, skirtH * 0.12)), 'перед — со складкой', { size: 0.38 });
 
-  addShirtFinish(ctx, out, t, { ...o, fullPlacket: false });
+    if (p.pockets) {
+      const ya = skirtH * 0.08;
+      const yb = skirtH * 0.27;
+      const xa = panelW + flare * (ya / skirtH);
+      const xb = panelW + flare * (yb / skirtH);
+      const inset = Math.min(4.5, panelW * 0.16 + 1.2);
+      skirt.guide([P(xa, ya), P(xb - inset, yb)], { style: 'solid', label: 'вход в карман' });
+      skirt.notch(P(xa, ya), 1);
+      skirt.dot(P(xb - inset, yb), { kind: 'cross', r: 0.35 });
+      skirt.text(P(xb - inset - 5, yb + 1.5), 'вход в карман', { size: 0.3 });
+    }
+    out.pieces.push(skirt);
+    out.matches.push({
+      a: ['front.waist', 'back.waist'], mulA: 2, b: 'skirt.top', mulB: 2, tol: 0.8,
+      label: 'Юбка ↔ лиф по талии',
+    });
+    out.matches.push({ a: 'skirt.side1', b: 'skirt.side2', tol: 0.05, label: 'Боковые срезы юбки' });
+    out.checks.push({ name: 'Длина изделия от плеча', got: t.m.yBottom + skirtH, want: p.length, tol: 1.5 });
+    out.notes.push(`Юбка А-силуэта: ${r1(panelW)} см по талии, ${r1(panelW + flare)} см по низу, высота ${r1(skirtH)} см, 2 полотнища.`);
+
+    const pleatW = Math.round(Math.min(16, Math.max(10, panelW * 0.3)) * 10) / 10;
+    const pleat = ctx.rect(
+      {
+        id: 'box-pleat', name: 'Встречная складка переда', qty: 1,
+        note: 'Вставить по центру переднего полотнища юбки; заложить складку глубиной 4–5 см',
+      },
+      pleatW, skirtH,
+      { top: { edge: 'top' }, bottom: { edge: 'hem', hem: true }, left: { edge: 'fold', fold: true }, right: { edge: 'fold', fold: true } },
+    );
+    pleat.guide([P(pleatW / 2, 0), P(pleatW / 2, skirtH)], { style: 'dashdot', label: 'середина складки' });
+    pleat.notch(P(pleatW / 2, 0));
+    pleat.grain(P(pleatW / 2, 4), P(pleatW / 2, skirtH - 4));
+    out.pieces.push(pleat);
+    out.notes.push(`Встречная складка: надставка ${r1(pleatW)} × ${r1(skirtH)} см, притачивается к центру переда юбки.`);
+
+    if (p.pockets) {
+      const bag = ctx.piece({
+        id: 'pocket-bag', name: 'Мешковина бокового кармана', qty: 2, material: 'lining',
+        note: 'Притачать к срезу входа в боковой шов юбки',
+      });
+      bag.start(P(0, 0));
+      bag.line(P(16, 0), { edge: 'top' });
+      bag.line(P(16, 13), { edge: 'side2' });
+      bag.curveTan(P(8, 18), 90, 180, { edge: 'bottom' });
+      bag.curveTan(P(0, 13), 180, 270, { edge: 'bottom' });
+      bag.close({ edge: 'side1' });
+      bag.notch(P(8, 0), 1);
+      bag.grain(P(8, 3), P(8, 15));
+      out.pieces.push(bag);
+      out.notes.push('Боковые карманы: 2 мешковины из подкладочной ткани, вход — по разметке на боковом срезе юбки.');
+    }
+  } else {
+    const skirt = ctx.rect(
+      {
+        id: 'skirt', name: 'Юбка (полотнище в сборку)', qty: 2, schematic: true,
+        note: `Верх стянуть в сборку до ${r1(rawWaist / 2)} см; высота ${r1(skirtH)} см`,
+      },
+      panelW, skirtH,
+      { top: { edge: 'top' }, bottom: { edge: 'hem', hem: true }, left: { edge: 'side1' }, right: { edge: 'side2' } },
+    );
+    for (const f of [0.25, 0.5, 0.75]) skirt.notch(P(panelW * f, 0));
+    skirt.notch(P(panelW / 2, skirtH));
+    skirt.grain(P(panelW * 0.25, skirtH * 0.25), P(panelW * 0.25, skirtH * 0.75));
+    skirt.text(P(panelW * 0.5, Math.min(10, skirtH * 0.12)), 'сборка', { size: 0.38 });
+    out.pieces.push(skirt);
+    out.matches.push({
+      a: ['front.waist', 'back.waist'], mulA: 2, b: 'skirt.top', mulB: 2, ratio: fullness, tol: 1.2,
+      label: 'Юбка ↔ лиф по талии (сборка)',
+    });
+    out.matches.push({ a: 'skirt.side1', b: 'skirt.side2', tol: 0.05, label: 'Боковые срезы юбки' });
+    out.checks.push({ name: 'Обхват юбки по верхнему срезу', got: skirtTop, want: rawWaist * fullness, tol: 0.5 });
+    out.checks.push({ name: 'Длина изделия от плеча', got: t.m.yBottom + skirtH, want: p.length, tol: 1.5 });
+    out.notes.push(`Юбка в сборку: 2 полотнища по ${r1(panelW)} см, высота ${r1(skirtH)} см, коэффициент ${fullness}.`);
+  }
+
+  addShirtFinish(ctx, out, t, { ...o, placket: !o.alineSkirt });
   return out;
 }
 
-/** Платье-халат с длинным рукавом и накладной планкой по всей длине (фото E). */
+/** Платье-халат с длинным рукавом, юбкой А-силуэта, встречной складкой и боковыми карманами (фото E). */
 function buildTailoredShirtDress(ctx, o = {}) {
-  const { m, p } = ctx;
-  const t = w2Torso(ctx, {
-    chestEase: o.chestEase ?? 6, waistEase: o.waistEase ?? 4, hipEase: 4,
-    length: p.length, neckShape: 'round', neckFrontDepth: o.neckDepth ?? 7.5,
-    darts: true, frontDarts: true, flare: o.flare ?? 2.5,
-  });
-  const out = {
-    pieces: [t.back, t.front],
-    matches: [...t.matches],
-    checks: [...t.checks],
-    notes: [...t.notes],
-  };
-  if (p.pockets) {
-    const pocket = patchPocket(ctx, {
-      id: 'pocket', name: 'Накладной карман на юбке (косой вход)',
-      w: 15.5, h: 19, slant: 4.2, r: 2.8, qty: 2, label: 'вход кармана',
-      note: 'Нашить на юбку с двух сторон, совместив верхний угол с линией бёдер',
-    });
-    out.pieces.push(pocket);
-    out.notes.push('Два больших накладных кармана с косым входом на юбке; пришить после примерки.');
-  }
-  addShirtFinish(ctx, out, t, { ...o, fullPlacket: true, buttons: 8 });
-  return out;
+  return buildSkirtedShirtDress(ctx, { ...o, alineSkirt: true, sleeve: o.sleeve || 'long' });
 }
 
 /** Платье медицинское с запахом: чёрное (C), с кантом (D), с воротником (F). */
