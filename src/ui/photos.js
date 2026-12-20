@@ -16,12 +16,38 @@
 const BOMBER_CREDIT = '«Silky Bomber Jacket, Photo Printed Top and La Bohemienne Mid Rise Skinny by Scotch & Soda» — shootsOfficial, by 2.0, https://www.flickr.com/photos/134797126@N06/25494024931';
 
 export const PHOTO_GALLERY = {
+  // Медицинская одежда (1.7.0): фотографии пользователя; каждому снимку соответствует своя модель.
+  'med-dress-classic': [{ image: 'med_classic', title: 'Белое медицинское платье: короткий рукав, отложной воротник, юбка в сборку', match: 'exact', credit: 'Фото предоставлено пользователем' }],
+  'med-dress-belted': [{ image: 'med_belted', title: 'Белое медицинское платье с поясом-завязкой и коротким рукавом', match: 'exact', credit: 'Фото предоставлено пользователем' }],
+  'med-dress-wrap': [{ image: 'med_wrap_black', title: 'Чёрное медицинское платье с запахом, V-вырезом и рукавом 3/4', match: 'exact', credit: 'Фото предоставлено пользователем' }],
+  'med-dress-trim': [{ image: 'med_wrap_trim', title: 'Белое медицинское платье с кантом, воротником-шалькой и лентой на талии', match: 'exact', credit: 'Фото предоставлено пользователем' }],
+  'med-dress-long': [{ image: 'med_long_sleeve', title: 'Белое медицинское платье с длинным рукавом, воротником и накладными карманами', match: 'exact', credit: 'Фото предоставлено пользователем' }],
+  'med-dress-wrap-collar': [{ image: 'med_wrap_collar', title: 'Белое медицинское платье с запахом, воротником-шалькой и рукавом 3/4', match: 'exact', credit: 'Фото предоставлено пользователем' }],
   // бомберы версии 1.5.1: своего снимка пока нет — показываем похожий силуэт (честная пометка «похожее изделие»)
   'mens-bomber-rib': [{ image: 'mens_bomber', title: 'Куртка-бомбер на молнии с резинками', match: 'similar', credit: BOMBER_CREDIT }],
   'mens-bomber-oversize': [{ image: 'g_mens_windbreaker_2', title: 'Спортивная куртка свободного кроя (похожий силуэт)', match: 'similar', credit: 'Ветровка с цветными вставками на вешалке — Polo Sport Windbreaker, Menswear Market, CC BY 2.0 · https://www.flickr.com/photos/85546319@N04/14878970922' }],
   'mens-bomber-hood': [{ image: 'g_mens_windbreaker_1', title: 'Мужская куртка с капюшоном (похожий силуэт)', match: 'similar', credit: 'Чёрная мужская ветровка с капюшоном — Potatochip08, CC0 · https://commons.wikimedia.org/wiki/File:%22Wikipedia%22_Windbreaker.webp' }],
   'mens-bomber-quilted': [{ image: 'mens_bomber', title: 'Куртка-бомбер на молнии с резинками', match: 'similar', credit: BOMBER_CREDIT }],
   'mens-bomber-a2': [{ image: 'g_mens_chore_jacket_2', title: 'Мужская куртка с отложным воротником (похожий силуэт)', match: 'similar', credit: 'Хаки-коричневая рабочая куртка — ajay_suresh, CC BY 2.0 · https://commons.wikimedia.org/wiki/File:Chore_Jacket_(51080345946).jpg' }],
+};
+
+/**
+ * Дополнительные снимки, которые показываются только при включённой опции модели.
+ * functionalPeplum — «Баска функциональная»: отдельная иллюстрация съёмной баски без модели.
+ * param/value сверяются с вычисленными параметрами buildPattern (current.p).
+ */
+export const PHOTO_OPTIONS = {
+  functionalPeplum: {
+    param: 'functionalPeplum',
+    value: true,
+    photo: {
+      image: 'med_peplum_functional',
+      title: 'Баска функциональная — съёмная баска на завязке с двумя накладными карманами (без модели)',
+      match: 'option',
+      matchNote: 'Иллюстрация выбранной опции — баска функциональная',
+      credit: 'Иллюстрация изделия без модели; сгенерировано Nano Banana 3 по описанию выкройки',
+    },
+  },
 };
 
 export const PHOTO_SAMPLES = {

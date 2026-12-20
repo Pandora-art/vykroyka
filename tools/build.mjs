@@ -191,6 +191,7 @@ async function checkPhotoRefs(photosDir, say) {
   for (const obj of [photos.PHOTO_SAMPLES, photos.CATEGORY_PHOTOS, photos.PHOTO_GALLERY, fresh.NEW_GALLERY, feet.FEET_PHOTOS]) {
     Object.values(obj || {}).forEach(add);
   }
+  for (const o of Object.values(photos.PHOTO_OPTIONS || {})) add(o.photo);
   const missing = [...refs].filter((k) => !fs.existsSync(path.join(photosDir, `${k}.webp`)));
   if (missing.length) throw new BuildError(`Нет файлов снимков для моделей: ${missing.join(', ')}\n  Положите файлы WebP в ${rel(photosDir)} (ключ = имя файла без .webp).`);
   say.info(`снимков в описаниях: ${refs.size}`);

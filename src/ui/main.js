@@ -11,7 +11,7 @@ import {
 } from '../measures/catalog.js';
 import { pluralRu } from '../core/piece.js';
 import * as out from '../output/index.js';
-import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_CREDITS, PHOTO_GALLERY } from './photos.js';
+import { PHOTO_SAMPLES, CATEGORY_PHOTOS, PHOTO_CREDITS, PHOTO_GALLERY, PHOTO_OPTIONS } from './photos.js';
 import { NEW_GALLERY, NEW_CREDITS } from './photos-new.js';
 
 // галереи новых моделей добавляются к общей библиотеке описаний
@@ -32,7 +32,7 @@ const GROUP_ORDER = ['base', 'upper', 'lower', 'other'];
 
 const state = {
   aud: 'women',
-  section: 'clothing', // раздел каталога: одежда / аксессуары / игрушки / животные
+  section: 'clothing', // раздел каталога: одежда / медицинская одежда / аксессуары / интерьер / игрушки / кожа / животные
   modelId: null,
   category: null,
   query: '',
@@ -287,7 +287,7 @@ function renderCatalog() {
   renderChips();
   renderGrid();
   const h = $('#choose-title');
-  if (h) h.textContent = state.section === 'clothing' ? 'Что будем шить?' : state.section === 'accessories' ? 'Аксессуары: что сошьём?' : state.section === 'toys' ? 'Игрушки из фетра' : 'Для животных';
+  if (h) h.textContent = state.section === 'clothing' ? 'Что будем шить?' : state.section === 'medical' ? 'Медицинская одежда' : state.section === 'accessories' ? 'Аксессуары: что сошьём?' : state.section === 'toys' ? 'Игрушки из фетра' : 'Для животных';
 }
 
 // ───────────── конструктор ─────────────
@@ -481,8 +481,13 @@ function renderParams() {
       const inp = el('input');
       inp.type = 'checkbox';
       inp.checked = user[s.id] !== undefined ? !!user[s.id] : !!s.default;
-      inp.onchange = () => { user[s.id] = inp.checked; save(); scheduleRebuild(); };
-      lab.append(inp, el('span', null, inp.checked ? 'Да' : 'Нет'));
+      const stateText = el('span', null, inp.checked ? 'Да' : 'Нет');
+      inp.onchange = () => {
+        user[s.id] = inp.checked;
+        stateText.textContent = inp.checked ? 'Да' : 'Нет';
+        save(); scheduleRebuild();
+      };
+      lab.append(inp, stateText);
       field.appendChild(lab);
     }
     box.appendChild(field);
@@ -1120,19 +1125,24 @@ const PHOTO_BACKGROUNDS = [
   { id: 'check', label: 'Клетка', css: 'repeating-conic-gradient(#e7e0d6 0 25%, #f7f4ef 0 50%) 50% / 22px 22px' },
 ];
 
-/** Все снимки модели: сначала свои (галерея), потом фото категории. */
-function photosForModel(model) {
+/** Все снимки модели: галерея, затем дополнительное фото выбранной опции, иначе — фото категории. */
+function photosForModel(model, params = {}) {
   if (!model) return { own: [], byCat: null };
   const gallery = (PHOTO_GALLERY && PHOTO_GALLERY[model.id]) || [];
   const own = gallery.length
-    ? gallery
+    ? [...gallery]
     : (PHOTO_SAMPLES[model.id] ? [{ ...PHOTO_SAMPLES[model.id], match: 'own' }] : []);
+  for (const optId of model.optionPhotos || []) {
+    const opt = PHOTO_OPTIONS[optId];
+    if (opt && params && params[opt.param] === opt.value) own.push({ ...opt.photo });
+  }
   const byCat = PHOTO_SAMPLES[model.id] ? null : (CATEGORY_PHOTOS[model.category] || null);
   return { own, byCat };
 }
 
 /** Подпись о совпадении: честно говорим, точное это фото или похожее изделие. */
 function matchNote(p) {
+  if (p.matchNote) return p.matchNote;
   if (p.match === 'similar') return 'Похожее изделие — детали кроя могут отличаться';
   if (p.match === 'own') return 'Фото этой модели';
   if (p.match === 'category') return 'Фото изделия этой категории — своего снимка для модели пока нет';
@@ -1175,7 +1185,7 @@ function renderPhotoTab() {
   const note = $('#photo-note');
   if (!stage || !currentModel) return;
 
-  const { own, byCat } = photosForModel(currentModel);
+  const { own, byCat } = photosForModel(currentModel, (current && current.p) || {});
   const list = own.length ? own : (byCat ? [{ ...byCat, match: 'category' }] : []);
   const bgId = state.photoBg || 'white';
   const bg = PHOTO_BACKGROUNDS.find((b) => b.id === bgId) || PHOTO_BACKGROUNDS[0];

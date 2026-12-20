@@ -24,10 +24,11 @@
 import { Piece } from './core/piece.js';
 import { MEASURES, BASE_IDS, completeMeasures, AUDIENCES } from './measures/catalog.js';
 
-// Разделы каталога: одежда (с выбором «для кого»), аксессуары, игрушки, животные.
+// Разделы каталога: одежда (с выбором «для кого»), медицинская одежда, аксессуары, игрушки, животные.
 // У аксессуаров и игрушек — свои подкатегории, они не зависят от пола.
 export const SECTIONS = [
   { id: 'clothing', name: 'Одежда', short: 'Одежда' },
+  { id: 'medical', name: 'Медицинская одежда', short: 'Медицинская' },
   { id: 'accessories', name: 'Аксессуары', short: 'Аксессуары' },
   { id: 'interior', name: 'Мебель и интерьер', short: 'Интерьер' },
   { id: 'toys', name: 'Игрушки', short: 'Игрушки' },
@@ -45,6 +46,7 @@ export const CATEGORIES = [
   { id: 'outerwear', name: 'Жакеты, жилеты, пальто', section: 'clothing' },
   { id: 'home', name: 'Домашняя одежда', section: 'clothing' },
   { id: 'underwear', name: 'Нижнее бельё', section: 'clothing' },
+  { id: 'medical-dresses', name: 'Платья и халаты', section: 'medical' },
   { id: 'bags', name: 'Сумки и чехлы', section: 'accessories' },
   { id: 'headwear', name: 'Шапки и шарфы', section: 'accessories' },
   { id: 'belts', name: 'Пояса и баски', section: 'accessories' },

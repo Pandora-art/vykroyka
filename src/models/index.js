@@ -3,6 +3,7 @@ import skirts from './skirts.js';
 import trousers from './trousers.js';
 import tops from './tops.js';
 import dresses from './dresses.js';
+import medical from './medical.js';
 import outerwear from './outerwear.js';
 import menswear from './menswear.js';
 import kids from './kids.js';
@@ -22,6 +23,7 @@ export default [
   ...trousers,
   ...tops,
   ...dresses,
+  ...medical,
   ...outerwear,
   ...menswear,
   ...kids,
