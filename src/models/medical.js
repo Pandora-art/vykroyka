@@ -131,8 +131,10 @@ function addShirtFinish(ctx, out, t, o = {}) {
     const pl = placket(ctx, { length: plen, width: 7 });
     const buttons = o.buttons ?? 7;
     for (let i = 0; i < buttons; i++) {
-      const y = r1(4 + ((plen - 8) * (buttons === 1 ? 0.5 : i / (buttons - 1))));
-      pl.button(P(3.5, y));
+      // Планка — горизонтальная полоса: её длина идёт по X, ширина 7 см — по Y.
+      // Пуговицы располагаем вдоль длины по центру ширины, не выводим точки в пустое место листа.
+      const x = r1(4 + ((plen - 8) * (buttons === 1 ? 0.5 : i / (buttons - 1))));
+      pl.button(P(x, 3.5));
     }
     out.pieces.push(pl);
     out.matches.push({ a: 'placket.top', b: 'placket.bottom', tol: 0.05, label: 'Длинные края планки равны' });

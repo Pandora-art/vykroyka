@@ -69,6 +69,23 @@ for (const id of MED_IDS) {
     ok(String(ps.help || '').length > 20, `${id}: нет пояснения к баске`);
   }
 
+  // Пуговицы медицинской планки должны лежать на детали, а не за её контуром.
+  if (id === 'med-dress-classic' || id === 'med-dress-belted') {
+    const shirt = buildPattern(model, { audience: 'women', measures: row, params: {} });
+    const placket = shirt.pieces.find((p) => p.id === 'placket');
+    ok(!!placket, `${id}: нет детали планки застёжки`);
+    if (placket) {
+      ok(placket.dots.length === 7, `${id}: ожидалось 7 отметок пуговиц, получено ${placket.dots.length}`);
+      const bounds = placket.bbox();
+      for (const d of placket.dots) {
+        ok(
+          d.p.x >= bounds.minX && d.p.x <= bounds.maxX && d.p.y >= bounds.minY && d.p.y <= bounds.maxY,
+          `${id}: отметка пуговицы (${d.p.x.toFixed(1)}, ${d.p.y.toFixed(1)}) лежит за контуром планки ${bounds.w.toFixed(1)}×${bounds.h.toFixed(1)} см`,
+        );
+      }
+    }
+  }
+
   // Выкройка без баски и с баской на всех типовых размерах.
   for (const sz of SIZES.women.filter((r) => [40, 46, 52, 58].includes(r.size))) {
     const measures = { height: sz.height, bust: sz.bust, waist: sz.waist, hip: sz.hip };
