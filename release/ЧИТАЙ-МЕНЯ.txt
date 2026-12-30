@@ -82,7 +82,7 @@
 
 ЛИЦЕНЗИИ
 --------
-Программа бесплатная (MIT). Внутри используется Electron (MIT/BSD) и шрифт Roboto (Apache 2.0).
+Программа (MIT). Внутри используется Electron (MIT/BSD) и шрифт Roboto (Apache 2.0).
 Подробности — в файле THIRD-PARTY-LICENSES.txt рядом.
 
 © 2026 Выкройка
