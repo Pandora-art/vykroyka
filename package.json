@@ -2,9 +2,9 @@
   "name": "vykroyka",
   "version": "1.7.0",
   "private": true,
-  "description": "Выкройка — бесплатная офлайн-программа: выкройки по вашим меркам",
+  "description": "Выкройка — офлайн-программа: выкройки по вашим меркам",
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "scripts": {
     "test": "node tests/run.mjs && node tests/sewable.mjs && node tests/e2e-render.mjs && node tests/size-budget.mjs && node tests/geometry.mjs && node tests/photos-meta.mjs && node tests/medical.mjs",
     "build": "node tools/build.mjs",

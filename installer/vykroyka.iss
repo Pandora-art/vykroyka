@@ -27,7 +27,7 @@
 #endif
 
 #define AppName "Выкройка"
-#define AppPublisher "Козлов Киррил Витальевич"
+#define AppPublisher "Козлов Кирилл Витальевич"
 #define AppExeName "Vykroyka.exe"
 
 [Setup]

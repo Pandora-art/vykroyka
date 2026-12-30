@@ -101,7 +101,7 @@ const README_TEXT = `ВЫКРОЙКА — готовые выкройки по �
 
 ЛИЦЕНЗИИ
 --------
-Программа бесплатная (MIT). Внутри используется Electron (MIT/BSD) и шрифт Roboto (Apache 2.0).
+Программа (MIT). Внутри используется Electron (MIT/BSD) и шрифт Roboto (Apache 2.0).
 Подробности — в файле THIRD-PARTY-LICENSES.txt рядом.
 
 © ${YEAR} ${APP_NAME}
@@ -126,30 +126,7 @@ esbuild (только для сборки, в готовую программу 
 resedit, @electron/asar (только для сборки)
   Лицензия: MIT
 
-Исходный код «Выкройки» распространяется по лицензии MIT — используйте, изучайте и меняйте свободно.
-`;
-
-const MIT = `MIT License
-
-Copyright (c) ${YEAR} Выкройка
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+© 2026 Козлов Кирилл Витальевич. Условия использования программы — в LICENSE.txt.
 `;
 
 export async function release({ mac = true, win = true, installer = win && process.platform === 'win32', quiet = false } = {}) {
@@ -209,7 +186,7 @@ export async function release({ mac = true, win = true, installer = win && proce
   fs.copyFileSync(htmlSrc, browser);
   fs.writeFileSync(path.join(L.release, 'ЧИТАЙ-МЕНЯ.txt'), '\ufeff' + README_TEXT, 'utf8');
   fs.writeFileSync(path.join(L.release, 'THIRD-PARTY-LICENSES.txt'), LICENSES, 'utf8');
-  fs.writeFileSync(path.join(ROOT, 'LICENSE'), MIT, 'utf8');
+  fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(L.release, 'LICENSE.txt'));
   done.push('Vykroyka-Browser.html', 'ЧИТАЙ-МЕНЯ.txt', 'THIRD-PARTY-LICENSES.txt');
 
   if (!quiet) {

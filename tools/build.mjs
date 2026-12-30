@@ -445,7 +445,7 @@ function buildElectronApp({ L, pkg, say }) {
     description: pkg.description,
     main: 'main.js',
     author: APP_NAME,
-    license: pkg.license || 'MIT',
+    license: pkg.license || 'UNLICENSED',
     private: true,
   };
   fs.writeFileSync(path.join(L.distApp, 'package.json'), JSON.stringify(appPkg, null, 2) + '\n');

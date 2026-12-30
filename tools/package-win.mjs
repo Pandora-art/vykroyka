@@ -39,7 +39,7 @@ function patchExe(exePath, icoPath, pkg) {
           ProductName: APP_NAME,
           FileDescription: APP_TITLE,
           CompanyName: APP_NAME,
-          LegalCopyright: `© ${YEAR} ${APP_NAME}. Программа бесплатная.`,
+          LegalCopyright: `© ${YEAR} ${APP_NAME}. Автор программы: Козлов Кирилл Витальевич. Только по разрешению правообладателя.`,
           OriginalFilename: 'Vykroyka.exe',
           InternalName: 'Vykroyka',
         });
@@ -91,7 +91,7 @@ resources\\app.asar     — файлы программы (не удаляйте
 Печать: в окне печати обязательно выбирайте масштаб 100 % («Фактический размер»),
 а не «По размеру страницы». На первом листе есть квадрат 5×5 см — проверьте его линейкой.
 
-Программа бесплатная. Все мерки хранятся только на вашем компьютере. Интернет не нужен.
+Автор программы: Козлов Кирилл Витальевич. Только по разрешению правообладателя. Все мерки хранятся только на вашем компьютере. Интернет не нужен.
 `;
 
 export async function packageWin({ quiet = false } = {}) {
