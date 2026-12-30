@@ -1,4 +1,4 @@
-; «Выкройка» — установщик для Windows 10/11 x64 (Inno Setup 6.3+).
+; «КройКрафт» — установщик для Windows 10/11 x64 (Inno Setup 6.3+).
 ;
 ; Обычно этот файл компилируется не вручную, а командой:
 ;   node tools/package-win-installer.mjs
@@ -26,9 +26,9 @@
   #define IconFile "..\assets\icons\icon.ico"
 #endif
 
-#define AppName "Выкройка"
+#define AppName "КройКрафт"
 #define AppPublisher "Козлов Кирилл Витальевич"
-#define AppExeName "Vykroyka.exe"
+#define AppExeName "KroyKraft.exe"
 
 [Setup]
 AppId={{81553B58-C0B9-4E02-9A05-96A44CC0FE37}
@@ -41,7 +41,7 @@ AppSupportURL=https://github.com/Pandora-art/vykroyka/issues
 AppComments=Бесплатная офлайн-программа: выкройки одежды по вашим меркам
 AppCopyright=© 2026 {#AppName}
 VersionInfoCompany={#AppPublisher}
-VersionInfoDescription=Установщик программы «Выкройка»
+VersionInfoDescription=Установщик программы «КройКрафт»
 VersionInfoProductName={#AppName}
 VersionInfoVersion={#AppVersion}
 VersionInfoProductVersion={#AppVersion}
@@ -65,7 +65,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 
 OutputDir={#OutputDir}
-OutputBaseFilename=Vykroyka-Setup-{#AppVersion}-x64
+OutputBaseFilename=KroyKraft-Setup-{#AppVersion}-x64
 SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
@@ -97,7 +97,7 @@ Source: "{#DocsDir}\*"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExeName}"; Comment: "Выкройки одежды по вашим меркам"
 Name: "{group}\Руководство пользователя"; Filename: "{app}\ЧИТАЙ-МЕНЯ.txt"; WorkingDir: "{app}"
-Name: "{group}\Удалить Выкройку"; Filename: "{uninstallexe}"; Comment: "Удалить программу с этого компьютера"
+Name: "{group}\Удалить КройКрафт"; Filename: "{uninstallexe}"; Comment: "Удалить программу с этого компьютера"
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExeName}"; Comment: "Выкройки одежды по вашим меркам"; Tasks: desktopicon
 
 [Run]

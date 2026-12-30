@@ -8,7 +8,7 @@
 //   3. папка dist/photos/ есть: снимки — настоящие WebP, каждый ≤ 80 КБ, всего не меньше 250;
 //   4. dist/app/photos есть (снимки входят в приложение Electron);
 //   5. dist/browser.html ≤ 12 МБ, снимки внутри, ссылок на папку photos/ нет — файл самодостаточный;
-//   6. release/Vykroyka-Browser.html (если уже собран) не старее dist/browser.html и тоже ≤ 12 МБ.
+//   6. release/KroyKraft-Browser.html (если уже собран) не старее dist/browser.html и тоже ≤ 12 МБ.
 //
 // Код 1 — если какой-то бюджет превышен. Сначала: node tools/build.mjs.
 import fs from 'node:fs';
@@ -91,13 +91,13 @@ if (budget('dist/browser.html', browser, LIMIT_BROWSER) !== null) {
 }
 
 // 6. Готовый файл для браузера из release/ не должен отставать от свежей сборки
-const released = path.join(root, 'release', 'Vykroyka-Browser.html');
+const released = path.join(root, 'release', 'KroyKraft-Browser.html');
 if (fs.existsSync(released)) {
-  if (budget('release/Vykroyka-Browser.html', released, LIMIT_BROWSER) !== null) {
+  if (budget('release/KroyKraft-Browser.html', released, LIMIT_BROWSER) !== null) {
     const html = fs.readFileSync(released, 'utf8');
-    if (!/window\.__PHOTO_DATA__\s*=/.test(html)) fails.push('release/Vykroyka-Browser.html собран по старой схеме (снимков нет) — пересоберите: node tools/release.mjs');
+    if (!/window\.__PHOTO_DATA__\s*=/.test(html)) fails.push('release/KroyKraft-Browser.html собран по старой схеме (снимков нет) — пересоберите: node tools/release.mjs');
     if (fs.existsSync(browser) && size(released) !== size(browser)) {
-      fails.push('release/Vykroyka-Browser.html не совпадает с dist/browser.html — пересоберите: node tools/release.mjs');
+      fails.push('release/KroyKraft-Browser.html не совпадает с dist/browser.html — пересоберите: node tools/release.mjs');
     }
   }
 }

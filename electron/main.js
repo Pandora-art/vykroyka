@@ -1,5 +1,5 @@
 'use strict';
-// «Выкройка» — оболочка Electron: окно, меню по-русски, мост window.vykroyka, защита.
+// «КройКрафт» — оболочка Electron: окно, меню по-русски, мост window.vykroyka, защита.
 // Приложение полностью офлайн: любые http(s)/ws(s)/ftp-запросы блокируются здесь же.
 //
 // Переменные окружения (для проверок и отладки; обычному пользователю не нужны):
@@ -396,7 +396,7 @@ async function runSmoke(win) {
       extra.png = { path: SMOKE_PNG, ...img.getSize(), bytes: png.length };
     }
     if (SMOKE_SAVE && !SMOKE_EVAL) {
-      const text = 'Выкройка — проверка моста сохранения ✂\nСтрока 2: 0123456789 «»\n';
+      const text = 'КройКрафт — проверка моста сохранения ✂\nСтрока 2: 0123456789 «»\n';
       const res = await wc.executeJavaScript(
         `window.vykroyka.saveFile({ name: 'Выкройка-проверка.txt', bytes: new TextEncoder().encode(${JSON.stringify(text)}), mime: 'text/plain' })`,
       );
@@ -443,7 +443,7 @@ function start() {
     app.setAboutPanelOptions({
       applicationName: APP_NAME,
       applicationVersion: VERSION,
-      copyright: '© 2026 Выкройка. Свободная программа (лицензия MIT).',
+      copyright: '© 2026 Козлов Кирилл Витальевич. Все права защищены.',
       credits: 'Бесплатная программа для построения выкроек одежды по вашим меркам.\nРаботает без интернета.',
     });
     if (IS_MAC && !app.isPackaged && fs.existsSync(ICON_PATH)) app.dock.setIcon(ICON_PATH);

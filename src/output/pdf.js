@@ -346,7 +346,7 @@ export function drawTitlePage(page, result, info, opts = {}) {
   const W = TILE_W;
   const model = result.model || {};
   let y = 0.8;
-  drawText(page, model.name || 'Выкройка', { x: 0, y, size: 0.62, bold: true });
+  drawText(page, model.name || 'КройКрафт', { x: 0, y, size: 0.62, bold: true });
   y += 0.62;
   const sub = `${AUD_NAMES[result.aud] || 'выкройка'} · распечатайте и склейте листы А4 · всего листов: ${info.pages + 1}`;
   drawText(page, sub, { x: 0, y, size: 0.3, color: GRAY });
@@ -450,9 +450,9 @@ export function drawTitlePage(page, result, info, opts = {}) {
 // ───────────── публичные функции ─────────────
 
 const pdfMeta = (result) => ({
-  title: `${result.model?.name || 'Выкройка'} — выкройка по меркам`,
-  creator: 'Выкройка — автор программы: Козлов Кирилл Витальевич',
-  producer: 'Выкройка',
+  title: `${result.model?.name || 'КройКрафт'} — выкройка по меркам`,
+  creator: 'КройКрафт — автор программы: Козлов Кирилл Витальевич',
+  producer: 'КройКрафт',
   subject: 'Выкройка в масштабе 1:1',
   keywords: 'выкройка, шитьё, мерки, PDF',
 });
@@ -465,7 +465,7 @@ export async function makeTiledPdf(result, opts = {}) {
   const info = tileInfo(result, opts);
   const w = new PdfWriter(pdfMeta(result));
   const total = info.pages + 1;
-  const title = result.model?.name || 'Выкройка';
+  const title = result.model?.name || 'КройКрафт';
   const p0 = w.addPage(A4_W_PT, A4_H_PT);
   drawTitlePage(p0, result, info, opts);
   // нижняя строка на титуле

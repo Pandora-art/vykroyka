@@ -1,4 +1,4 @@
-# Выкройка — готовые выкройки по вашим меркам
+# КройКрафт — готовые выкройки по вашим меркам
 
 Автор и правообладатель программы: **Козлов Кирилл Витальевич**.
 
@@ -141,7 +141,7 @@ npm run win:installer
 
 Команда скачает официальный Electron win32-x64 (если его ещё нет в `.cache/electron`), соберёт интерфейс, приложение, портативный zip и скомпилирует установщик:
 
-**`release/Vykroyka-Setup-<версия>-x64.exe`** — его и нужно передавать пользователям Windows.
+**`release/KroyKraft-Setup-<версия>-x64.exe`** — его и нужно передавать пользователям Windows.
 
 Установщик ставит программу в `%LOCALAPPDATA%\Programs\Vykroyka` без прав администратора, создаёт ярлыки в меню «Пуск» и на рабочем столе (флажок можно снять), умеет обновлять прошлую версию и удаляет себя через «Приложения». Мерки и настройки в `%APPDATA%\Vykroyka` при удалении сохраняются. Сборка не подписана сертификатом подписи кода, поэтому Windows SmartScreen может показать предупреждение.
 
@@ -155,7 +155,7 @@ npm run win:installer
 Другие команды:
 
 ```powershell
-npm run win:portable                  # только портативный release/Vykroyka-Windows-x64.zip
+npm run win:portable                  # только портативный release/KroyKraft-Windows-x64.zip
 node tools/package-win-installer.mjs --reuse-app   # пересобрать только .exe из уже готового приложения
 node tools/release.mjs --skip-mac     # все Windows-файлы, HTML для браузера и инструкции; установщик — на Windows
 node tools/release.mjs --skip-mac --skip-installer # то же без установщика

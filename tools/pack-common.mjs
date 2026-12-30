@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const ELECTRON_VERSION = process.env.VYKROYKA_ELECTRON_VERSION || '45.5.0';
-export const APP_NAME = 'Выкройка';
-export const APP_TITLE = 'Выкройка — выкройки по вашим меркам';
+export const APP_NAME = 'КройКрафт';
+export const APP_TITLE = 'КройКрафт — выкройки по вашим меркам';
 export const APP_ID = 'ru.vykroyka.app';
 export const YEAR = 2026;
 

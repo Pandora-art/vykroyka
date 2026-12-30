@@ -141,7 +141,7 @@ let offBrowser = { ok: null, reason: 'нет dist/browser.html' };
 const browserFile = path.join(root, 'dist', 'browser.html');
 const solo = fs.mkdtempSync(path.join(os.tmpdir(), 'vyk-solo-'));
 if (fs.existsSync(browserFile)) {
-  const one = path.join(solo, 'Vykroyka-Browser.html');
+  const one = path.join(solo, 'KroyKraft-Browser.html');
   fs.copyFileSync(browserFile, one);
   await send('Page.navigate', { url: pathToFileURL(one).href });
   await sleep(2500);

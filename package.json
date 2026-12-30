@@ -2,7 +2,7 @@
   "name": "vykroyka",
   "version": "1.7.0",
   "private": true,
-  "description": "Выкройка — офлайн-программа: выкройки по вашим меркам",
+  "description": "КройКрафт — офлайн-программа: выкройки по вашим меркам",
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {

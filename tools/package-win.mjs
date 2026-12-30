@@ -1,4 +1,4 @@
-// Сборка портативной версии для Windows (zip): папка с Vykroyka.exe, иконкой и нашим интерфейсом внутри.
+// Сборка портативной версии для Windows (zip): папка с KroyKraft.exe, иконкой и нашим интерфейсом внутри.
 //   node tools/package-win.mjs
 //
 // Использует официальную сборку Electron для win32-x64 из .cache/electron. Иконку и свойства файла
@@ -40,8 +40,8 @@ function patchExe(exePath, icoPath, pkg) {
           FileDescription: APP_TITLE,
           CompanyName: APP_NAME,
           LegalCopyright: `© ${YEAR} ${APP_NAME}. Автор программы: Козлов Кирилл Витальевич. Только по разрешению правообладателя.`,
-          OriginalFilename: 'Vykroyka.exe',
-          InternalName: 'Vykroyka',
+          OriginalFilename: 'KroyKraft.exe',
+          InternalName: 'KroyKraft',
         });
       } catch {
         /* язык мог не поддерживаться таблицей строк */
@@ -70,13 +70,13 @@ const README_WIN = `ВЫКРОЙКА — выкройки одежды по ва
 -------------
 1. Распакуйте архив ЦЕЛИКОМ в любую папку (например, на рабочий стол).
    Важно: не запускайте программу прямо из архива — она не сможет работать.
-2. Откройте папку Vykroyka и запустите Vykroyka.exe.
+2. Откройте папку KroyKraft и запустите KroyKraft.exe.
 3. Windows может показать синее окно «Система Windows защитила ваш компьютер».
    Нажмите «Подробнее» → «Выполнить в любом случае». Программа безопасна и работает без интернета.
 
 Что внутри
 ----------
-Vykroyka.exe           — сама программа «Выкройка»
+KroyKraft.exe           — сама программа «КройКрафт»
 resources\\app.asar     — файлы программы (не удаляйте)
 *.dll, locales и др.   — служебные файлы Electron (не удаляйте)
 
@@ -112,7 +112,7 @@ export async function packageWin({ quiet = false } = {}) {
   // Electron кладёт файлы прямо в корень архива
   const exeOld = path.join(work, 'electron.exe');
   if (!fs.existsSync(exeOld)) throw new Error('В архиве нет electron.exe');
-  const exeNew = path.join(work, 'Vykroyka.exe');
+  const exeNew = path.join(work, 'KroyKraft.exe');
   fs.renameSync(exeOld, exeNew);
 
   // наше приложение
@@ -123,7 +123,7 @@ export async function packageWin({ quiet = false } = {}) {
   SH(process.execPath, [asarCli, 'pack', path.join(L.dist, 'app'), appAsar]);
 
   // иконка и свойства exe
-  log.step('Иконка и версия Vykroyka.exe');
+  log.step('Иконка и версия KroyKraft.exe');
   patchExe(exeNew, icons.ico, pkg);
 
   // лишние языки
@@ -141,23 +141,23 @@ export async function packageWin({ quiet = false } = {}) {
   fs.rmSync(path.join(work, 'resources', 'default_app.asar'), { force: true, recursive: true });
 
   // упаковка в zip: внутри архива одна папка Vykroyka (латиницей — без «кракозябр» в Windows)
-  const zipOut = path.join(L.release, 'Vykroyka-Windows-x64.zip');
+  const zipOut = path.join(L.release, 'KroyKraft-Windows-x64.zip');
   fs.rmSync(zipOut, { force: true });
   fs.mkdirSync(L.release, { recursive: true });
   log.step('Упаковка zip');
   const stage = path.join(L.work, 'win-stage');
   fs.rmSync(stage, { recursive: true, force: true });
   fs.mkdirSync(stage, { recursive: true });
-  fs.cpSync(work, path.join(stage, 'Vykroyka'), { recursive: true });
+  fs.cpSync(work, path.join(stage, 'KroyKraft'), { recursive: true });
   if (process.platform === 'win32') {
     // В Windows 10/11 есть bsdtar: ключ -a выбирает формат zip по расширению файла.
-    SH('tar.exe', ['-a', '-cf', zipOut, '-C', stage, 'Vykroyka']);
+    SH('tar.exe', ['-a', '-cf', zipOut, '-C', stage, 'KroyKraft']);
   } else {
-    SH('zip', ['-r', '-X', '-q', zipOut, 'Vykroyka'], { cwd: stage });
+    SH('zip', ['-r', '-X', '-q', zipOut, 'KroyKraft'], { cwd: stage });
   }
 
   // рядом кладём папку для локальной проверки структуры
-  const checkDir = path.join(L.release, 'Vykroyka');
+  const checkDir = path.join(L.release, 'KroyKraft');
   fs.rmSync(checkDir, { recursive: true, force: true });
   fs.cpSync(work, checkDir, { recursive: true });
 

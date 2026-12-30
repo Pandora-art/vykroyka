@@ -74,7 +74,7 @@ export function sceneToSVG(scene, o = {}) {
   if (units) svg += ` width="${W}cm" height="${H}cm"`;
   svg += ' preserveAspectRatio="xMidYMin meet">';
   if (title) svg += `<title>${esc(title)}</title>`;
-  svg += '<desc>Создано в программе «Выкройка». Автор программы: Козлов Кирилл Витальевич.</desc>';
+  svg += '<desc>Создано в программе «КройКрафт». Автор программы: Козлов Кирилл Витальевич.</desc>';
   if (background) svg += `<rect width="${W}" height="${H}" fill="${esc(background)}"/>`;
   return `${svg}${body}</svg>`;
 }

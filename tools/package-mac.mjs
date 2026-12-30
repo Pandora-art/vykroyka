@@ -1,4 +1,4 @@
-// Сборка приложения для macOS: «Выкройка.app» для Apple Silicon и Intel + DMG для распространения.
+// Сборка приложения для macOS: «КройКрафт.app» для Apple Silicon и Intel + DMG для распространения.
 //   node tools/package-mac.mjs            — обе архитектуры
 //   node tools/package-mac.mjs --arch=arm64
 //
@@ -14,10 +14,10 @@ import { buildIcons } from './make-icons.mjs';
 
 const SH = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: opts.stdio || 'pipe', ...opts });
 
-// Имя исполняемого файла внутри .app — латиницей. С кириллическим именем «Выкройка» codesign создаёт
+// Имя исполняемого файла внутри .app — латиницей. С кириллическим именем «КройКрафт» codesign создаёт
 // печать, которую macOS потом не подтверждает («a sealed resource is missing or invalid»).
 // Для человека всё остаётся по-русски: имя и подпись приложения — CFBundleName / CFBundleDisplayName.
-const MAC_EXE = 'Vykroyka';
+const MAC_EXE = 'KroyKraft';
 
 /** Все вложенные подписи: Mach-O файлы и вложенные .app/.framework — от самых глубоких к внешним. */
 function nestedCodeTargets(appDir) {
@@ -162,7 +162,7 @@ async function buildArch(arch, { icons }) {
   signAdHoc(appDir, arch);
 
   // 6. DMG
-  const dmgName = arch === 'arm64' ? 'Vykroyka-macOS-AppleSilicon.dmg' : 'Vykroyka-macOS-Intel.dmg';
+  const dmgName = arch === 'arm64' ? 'KroyKraft-macOS-AppleSilicon.dmg' : 'KroyKraft-macOS-Intel.dmg';
   const dmgPath = path.join(L.release, dmgName);
   const stage = path.join(work, 'dmg');
   fs.mkdirSync(stage, { recursive: true });

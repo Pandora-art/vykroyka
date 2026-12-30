@@ -4,13 +4,13 @@
 //   node tools/release.mjs --skip-mac --skip-installer
 //
 // Результат в папке release/:
-//   Выкройка.app                      — приложение для Mac с Apple Silicon (запускать сразу)
-//   Выкройка.app (Intel)              — то же для Mac на Intel
-//   Vykroyka-macOS-AppleSilicon.dmg   — для установки на Mac (перетащить в «Программы»)
-//   Vykroyka-macOS-Intel.dmg          — то же для Intel
-//   Vykroyka-Setup-<версия>-x64.exe   — установщик для Windows 10/11 x64 (собирается на Windows с Inno Setup 6)
-//   Vykroyka-Windows-x64.zip          — портативная версия для Windows (распаковать и запустить Vykroyka.exe)
-//   Vykroyka-Browser.html             — один файл для любого браузера (снимки внутри, работает офлайн)
+//   КройКрафт.app                      — приложение для Mac с Apple Silicon (запускать сразу)
+//   КройКрафт.app (Intel)              — то же для Mac на Intel
+//   KroyKraft-macOS-AppleSilicon.dmg   — для установки на Mac (перетащить в «Программы»)
+//   KroyKraft-macOS-Intel.dmg          — то же для Intel
+//   KroyKraft-Setup-<версия>-x64.exe   — установщик для Windows 10/11 x64 (собирается на Windows с Inno Setup 6)
+//   KroyKraft-Windows-x64.zip          — портативная версия для Windows (распаковать и запустить KroyKraft.exe)
+//   KroyKraft-Browser.html             — один файл для любого браузера (снимки внутри, работает офлайн)
 //   ЧИТАЙ-МЕНЯ.txt                    — короткая инструкция для человека
 
 import fs from 'node:fs';
@@ -25,41 +25,41 @@ const README_TEXT = `ВЫКРОЙКА — готовые выкройки по �
 ЧТО ВЫБРАТЬ
 ----------
 Для Mac (Apple Silicon — M1/M2/M3/M4, 2020 года и новее):
-    Vykroyka-macOS-AppleSilicon.dmg
+    KroyKraft-macOS-AppleSilicon.dmg
 Для Mac на процессоре Intel (примерно до 2020 года):
-    Vykroyka-macOS-Intel.dmg
+    KroyKraft-macOS-Intel.dmg
 Для Windows 10/11 (64-бит):
-    Vykroyka-Setup-…-x64.exe — установщик (рекомендуется)
-    Vykroyka-Windows-x64.zip — портативная версия без установки
+    KroyKraft-Setup-…-x64.exe — установщик (рекомендуется)
+    KroyKraft-Windows-x64.zip — портативная версия без установки
 Если не хочется ничего устанавливать:
-    Vykroyka-Browser.html  (двойной щелчок — откроется в браузере, работает без интернета)
+    KroyKraft-Browser.html  (двойной щелчок — откроется в браузере, работает без интернета)
 
 КАК УСТАНОВИТЬ НА MAC
 ---------------------
 1. Откройте файл .dmg двойным щелчком.
-2. Перетащите значок «Выкройка» в папку «Программы» (Applications).
+2. Перетащите значок «КройКрафт» в папку «Программы» (Applications).
 3. Первый запуск: в «Программах» щёлкните по «Выкройке» ПРАВОЙ кнопкой мыши → «Открыть» → в появившемся окне ещё раз «Открыть».
    (Программа не подписана платным сертификатом Apple, поэтому обычный двойной щелчок macOS блокирует — это нормально.)
 4. Если macOS пишет «приложение повреждено»: откройте «Терминал» и выполните одну команду:
-       xattr -cr /Applications/Выкройка.app
+       xattr -cr /Applications/КройКрафт.app
    После этого запускайте как обычно.
 
 КАК УСТАНОВИТЬ НА WINDOWS
 -------------------------
 Вариант 1 — установщик (рекомендуется):
-1. Запустите Vykroyka-Setup-…-x64.exe.
+1. Запустите KroyKraft-Setup-…-x64.exe.
 2. Если появится окно «Система Windows защитила ваш компьютер»: «Подробнее» → «Выполнить в любом случае».
 3. Следуйте шагам мастера. Права администратора не нужны: программа устанавливается в папку
    пользователя, ярлык появляется в меню «Пуск» (и на рабочем столе).
 4. В конце мастера можно сразу запустить «Выкройку».
-5. Удаление: «Параметры» → «Приложения» → «Установленные приложения» → «Выкройка» → «Удалить».
-   Или: «Пуск» → «Выкройка» → «Удалить Выкройку».
+5. Удаление: «Параметры» → «Приложения» → «Установленные приложения» → «КройКрафт» → «Удалить».
+   Или: «Пуск» → «КройКрафт» → «Удалить КройКрафт».
    Мерки и настройки в %APPDATA%\\Vykroyka при удалении сохраняются.
 
 Вариант 2 — портативная версия:
-1. Распакуйте архив Vykroyka-Windows-x64.zip ЦЕЛИКОМ в папку (например, на рабочий стол).
+1. Распакуйте архив KroyKraft-Windows-x64.zip ЦЕЛИКОМ в папку (например, на рабочий стол).
    Не запускайте из архива.
-2. Откройте папку Vykroyka и запустите Vykroyka.exe.
+2. Откройте папку KroyKraft и запустите KroyKraft.exe.
 3. Если появится окно «Система Windows защитила ваш компьютер»: «Подробнее» → «Выполнить в любом случае».
 
 КАК ПОЛЬЗОВАТЬСЯ
@@ -107,7 +107,7 @@ const README_TEXT = `ВЫКРОЙКА — готовые выкройки по �
 © ${YEAR} ${APP_NAME}
 `;
 
-const LICENSES = `«Выкройка» — компоненты и лицензии
+const LICENSES = `«КройКрафт» — компоненты и лицензии
 =====================================
 
 Electron (включая Chromium и Node.js)
@@ -158,7 +158,7 @@ export async function release({ mac = true, win = true, installer = win && proce
     const { packageMac } = await import('./package-mac.mjs');
     const macs = await packageMac({ arches: ['arm64', 'x64'], quiet: true });
     for (const m of macs) {
-      done.push(`Выкройка${m.arch === 'x64' ? ' (Intel)' : ''}.app`, path.basename(m.dmg));
+      done.push(`КройКрафт${m.arch === 'x64' ? ' (Intel)' : ''}.app`, path.basename(m.dmg));
     }
   }
 
@@ -182,12 +182,12 @@ export async function release({ mac = true, win = true, installer = win && proce
   // (dist/index.html читает снимки из папки photos/ и без неё работать не будет).
   const htmlSrc = L.distBrowser;
   if (!fs.existsSync(htmlSrc)) throw new Error('Нет dist/browser.html — сборка интерфейса не удалась');
-  const browser = path.join(L.release, 'Vykroyka-Browser.html');
+  const browser = path.join(L.release, 'KroyKraft-Browser.html');
   fs.copyFileSync(htmlSrc, browser);
   fs.writeFileSync(path.join(L.release, 'ЧИТАЙ-МЕНЯ.txt'), '\ufeff' + README_TEXT, 'utf8');
   fs.writeFileSync(path.join(L.release, 'THIRD-PARTY-LICENSES.txt'), LICENSES, 'utf8');
   fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(L.release, 'LICENSE.txt'));
-  done.push('Vykroyka-Browser.html', 'ЧИТАЙ-МЕНЯ.txt', 'THIRD-PARTY-LICENSES.txt');
+  done.push('KroyKraft-Browser.html', 'ЧИТАЙ-МЕНЯ.txt', 'THIRD-PARTY-LICENSES.txt');
 
   if (!quiet) {
     log.ok(`готово за ${((Date.now() - t0) / 1000).toFixed(0)} с`);

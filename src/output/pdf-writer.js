@@ -238,7 +238,7 @@ export class PdfWriter {
     const m = this.meta;
     set(
       nInfo,
-      `<< /Title ${textString(m.title)} /Creator ${textString(m.creator || 'Выкройка')} /Producer ${textString(m.producer || 'Выкройка')}` +
+      `<< /Title ${textString(m.title)} /Creator ${textString(m.creator || 'КройКрафт')} /Producer ${textString(m.producer || 'КройКрафт')}` +
         `${m.subject ? ` /Subject ${textString(m.subject)}` : ''}${m.keywords ? ` /Keywords ${textString(m.keywords)}` : ''} >>`,
     );
 

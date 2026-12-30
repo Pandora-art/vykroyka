@@ -3,7 +3,7 @@
 //   node tools/package-win-installer.mjs --reuse-app — не пересобирать приложение/zip, только exe
 //
 // Нужен установленный Inno Setup 6 (ISCC.exe). Скрипт ищет его в стандартных папках,
-// в PATH или по переменной INNO_SETUP_COMPILER. Результат — release/Vykroyka-Setup-<версия>-x64.exe.
+// в PATH или по переменной INNO_SETUP_COMPILER. Результат — release/KroyKraft-Setup-<версия>-x64.exe.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ const INSTRUCTIONS = (version) => `ВЫКРОЙКА ${version} — готовы�
 
 КАК ЗАПУСКАТЬ
 -------------
-Откройте меню «Пуск» → «Выкройка» → «Выкройка».
+Откройте меню «Пуск» → «КройКрафт» → «КройКрафт».
 Ярлык также создаётся на рабочем столе (его можно было отключить при установке).
 
 Программа установлена в папку:
@@ -57,8 +57,8 @@ const INSTRUCTIONS = (version) => `ВЫКРОЙКА ${version} — готовы�
 
 КАК УДАЛИТЬ
 -----------
-«Параметры» → «Приложения» → «Установленные приложения» → «Выкройка» → «Удалить».
-Или: «Пуск» → «Выкройка» → «Удалить Выкройку».
+«Параметры» → «Приложения» → «Установленные приложения» → «КройКрафт» → «Удалить».
+Или: «Пуск» → «КройКрафт» → «Удалить КройКрафт».
 
 При удалении файлы программы и ярлыки удаляются, а мерки и настройки в %APPDATA%\\Vykroyka
 остаются. Если они больше не нужны, удалите эту папку вручную после удаления программы.
@@ -141,7 +141,7 @@ export async function packageWinInstaller({ quiet = false, buildPortable = true 
   }
 
   const work = path.join(L.work, 'win-x64');
-  if (!fs.existsSync(path.join(work, 'Vykroyka.exe'))) {
+  if (!fs.existsSync(path.join(work, 'KroyKraft.exe'))) {
     throw new BuildError('Нет собранного приложения .cache/build/win-x64. Сначала запустите сборку без --reuse-app.');
   }
 
@@ -151,7 +151,7 @@ export async function packageWinInstaller({ quiet = false, buildPortable = true 
   makeInstallerArt(assetsDir);
   makeDocs(docsDir, version, L);
 
-  const installerPath = path.join(L.release, `Vykroyka-Setup-${version}-x64.exe`);
+  const installerPath = path.join(L.release, `KroyKraft-Setup-${version}-x64.exe`);
   fs.rmSync(installerPath, { force: true });
 
   log.step('Inno Setup: установщик Windows');
