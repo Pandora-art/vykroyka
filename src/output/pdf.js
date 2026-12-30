@@ -451,7 +451,7 @@ export function drawTitlePage(page, result, info, opts = {}) {
 
 const pdfMeta = (result) => ({
   title: `${result.model?.name || 'Выкройка'} — выкройка по меркам`,
-  creator: 'Выкройка',
+  creator: 'Выкройка — автор программы: Козлов Киррил Витальевич',
   producer: 'Выкройка',
   subject: 'Выкройка в масштабе 1:1',
   keywords: 'выкройка, шитьё, мерки, PDF',
